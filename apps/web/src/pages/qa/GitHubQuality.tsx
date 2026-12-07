@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Github, Link2, GitCompare, Play, RefreshCw, ExternalLink, ShieldCheck } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { api } from '../../services/api';
-type Plan={base:string;head:string;changed:string[];selected:{file:string;reasons:string[];testIds:string[]}[];unmapped:string[]};
+type Plan={risk?:{level:string;automatic:boolean;reasons:{file:string;risk:string}[]};base:string;head:string;changed:string[];selected:{file:string;reasons:string[];testIds:string[]}[];unmapped:string[]};
 type Run={requestId:string;status:string;conclusion?:string;htmlUrl?:string;artifacts?:{id:number;name:string;url:string;expired:boolean}[]};
 const button='px-3 py-2 text-xs rounded font-medium flex items-center gap-2 disabled:opacity-50';
 const field='w-full rounded border border-[#E0E5DF] bg-white px-3 py-2 text-sm';
@@ -23,7 +23,7 @@ export const GitHubQuality:React.FC=()=>{
  const pendingIds=runs.filter(r=>r.status!=='completed').map(r=>r.requestId).join(',');
  useEffect(()=>{if(!pendingIds)return;const timer=setInterval(refresh,5000);void refresh();return()=>clearInterval(timer);},[pendingIds]);
  return <div className="space-y-5">
-  <PageHeader title="GitHub Selective Testing" subtitle="Connect your repository, preview impacted suites and execute tests only when you trigger them."/>
+  <PageHeader title="GitHub Selective Testing" subtitle="Connect your repository, preview impacted suites and automatic testing for critical changes; manual execution for routine changes."/>
   {error&&<div role="alert" className="border border-red-200 bg-red-50 rounded p-3 text-xs text-red-700">{error}</div>}
   <section className="bg-white border border-[#E0E5DF] rounded-lg p-5 space-y-4">
    <div className="flex items-center justify-between"><h2 className="font-bold text-sm flex gap-2 items-center"><Github size={18}/> Repository authorization</h2><span className={'text-xs font-mono '+(connection?'text-green-700':'text-[#727D75]')}>{connection?'CONNECTED':'NOT CONNECTED'}</span></div>
@@ -42,6 +42,7 @@ export const GitHubQuality:React.FC=()=>{
    {plan&&<>
     <div className="grid grid-cols-3 gap-3">{[['Changed files',plan.changed.length],['Selected suites',plan.selected.length],['Unmapped files',plan.unmapped.length]].map(([label,value])=><div key={label} className="border rounded p-3"><div className="text-xs text-[#727D75]">{label}</div><div className="text-xl font-mono font-bold">{value}</div></div>)}</div>
     <div className="text-xs font-mono break-all">Baseline: {plan.base}<br/>Commit: {plan.head}</div>
+    {plan.risk&&<div className="border rounded p-3 text-xs"><strong>Risk: {plan.risk.level}</strong> · {plan.risk.automatic?"Automatic selective testing":"Manual testing"}<div className="text-[#727D75] mt-1">{plan.risk.reasons.map(r=>r.file+" ("+r.risk+")").join(" · ")}</div></div>}
     <h3 className="text-xs font-bold">Selected suites and reasons</h3>
     {plan.selected.length===0?<p className="text-xs text-[#727D75]">No mapped tests for this change. No tests will run.</p>:<div className="divide-y border rounded">{plan.selected.map(t=><div key={t.file} className="p-3 text-xs"><div className="font-mono font-bold break-all">{t.file}</div><div className="text-[#727D75]">{t.reasons.join(' · ')}</div></div>)}</div>}
     {plan.unmapped.length>0&&<details className="text-xs text-amber-800"><summary>Unmapped changes — no coverage claimed ({plan.unmapped.length})</summary><ul className="list-disc pl-5 mt-2">{plan.unmapped.map(f=><li key={f}>{f}</li>)}</ul></details>}
@@ -50,6 +51,6 @@ export const GitHubQuality:React.FC=()=>{
    </>}
   </section>}
   {runs.length>0&&<section className="bg-white border border-[#E0E5DF] rounded-lg p-5 space-y-3"><div className="flex items-center justify-between"><h2 className="font-bold text-sm">GitHub execution reports</h2><button onClick={refresh} className={button+' border'}><RefreshCw size={13}/>Refresh</button></div>{runs.map(r=><div key={r.requestId} className="border rounded p-3 space-y-2 text-xs"><div className="flex justify-between gap-2"><span className="font-mono">{r.requestId.slice(0,8)}</span><strong className={r.conclusion==='failure'?'text-red-700':'text-[#426B53]'}>{r.conclusion||r.status}</strong></div>{r.htmlUrl&&<a href={r.htmlUrl} target="_blank" rel="noreferrer" className="underline text-[#426B53] block">Open GitHub run and quality summary</a>}{r.artifacts?.filter(a=>!a.expired).map(a=><a key={a.id} href={a.url} target="_blank" rel="noreferrer" className="underline text-[#426B53] block">Download {a.name}</a>)}</div>)}</section>}
-  {connection&&<section className="bg-white border border-[#E0E5DF] rounded-lg p-5 space-y-3"><div className="flex items-center justify-between"><h2 className="font-bold text-sm">Repository execution history</h2><button onClick={fetchHistory} className={button+' border'}><RefreshCw size={13}/>Refresh history</button></div>{history.length===0?<p className="text-xs text-[#727D75]">No manual runs found.</p>:history.map(r=><div key={r.id} className="border rounded p-3 text-xs flex justify-between gap-2"><div><div className="font-medium">{r.title}</div><div className="font-mono text-[#727D75]">{r.head?.slice(0,12)} · {r.conclusion||r.status}</div></div><a href={r.htmlUrl} target="_blank" rel="noreferrer" className="underline text-[#426B53]">View report</a></div>)}</section>}
+  {connection&&<section className="bg-white border border-[#E0E5DF] rounded-lg p-5 space-y-3"><div className="flex items-center justify-between"><h2 className="font-bold text-sm">Repository execution history</h2><button onClick={fetchHistory} className={button+' border'}><RefreshCw size={13}/>Refresh history</button></div>{history.length===0?<p className="text-xs text-[#727D75]">No workflow runs found.</p>:history.map(r=><div key={r.id} className="border rounded p-3 text-xs flex justify-between gap-2"><div><div className="font-medium">{r.title}</div><div className="font-mono text-[#727D75]">{r.event==="workflow_dispatch"?"Manual":"Automatic"} · {r.head?.slice(0,12)} · {r.conclusion||r.status}</div></div><a href={r.htmlUrl} target="_blank" rel="noreferrer" className="underline text-[#426B53]">View report</a></div>)}</section>}
  </div>;
 };

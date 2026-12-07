@@ -3,8 +3,9 @@ import axios from 'axios';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { TEST_CATALOG } from '@procureflow/test-catalog';
-type Plan={changed:string[];selected:{file:string;reasons:string[];testIds:string[]}[];unmapped:string[]};
-const {selectImpact}=require(path.resolve(__dirname,'../../../../scripts/impact-selection.cjs')) as {selectImpact:(files:string[],catalog:unknown)=>Plan};
+type Risk={level:string;automatic:boolean;reasons:{file:string;risk:string}[]};
+type Plan={risk?:Risk;changed:string[];selected:{file:string;reasons:string[];testIds:string[]}[];unmapped:string[]};
+const {selectImpact,classifyRisk}=require(path.resolve(__dirname,'../../../../scripts/impact-selection.cjs')) as {selectImpact:(files:string[],catalog:unknown)=>Plan;classifyRisk:(files:string[],catalog:unknown)=>Risk};
 type Connection={token:string;repo:string;branch:string;login:string;expires:number;preview?:Plan&{base:string;head:string};requests:Map<string,{head:string;created:number}>};
 const connections=new Map<string,Connection>();
 const workflow='quality.yml';
@@ -58,7 +59,7 @@ export class GitHubQualityController {
   // Load catalog at the exact commit, not the local checkout.
   const remote=await github(c.token,'GET',prefix+'/contents/packages/test-catalog/src/catalog.json',undefined,{ref:head.sha});
   const catalog=JSON.parse(Buffer.from(remote.content,'base64').toString('utf8'));
-  const plan={...selectImpact(changed,catalog),base,head:head.sha};
+  const plan={...selectImpact(changed,catalog),risk:classifyRisk(changed,catalog),base,head:head.sha};
   c.preview=plan;res.json(plan);
  }catch(e){next(e);}}
  static async trigger(req:Request,res:Response,next:NextFunction){try{
@@ -75,8 +76,8 @@ export class GitHubQualityController {
  }catch(e){next(e);}}
  static async history(req:Request,res:Response,next:NextFunction){try{
   const c=current(req),prefix='/repos/'+c.repo;
-  const data=await github(c.token,'GET',prefix+'/actions/workflows/'+workflow+'/runs',undefined,{branch:c.branch,event:'workflow_dispatch',per_page:20});
-  res.json((data.workflow_runs||[]).map((r:any)=>({id:r.id,status:r.status,conclusion:r.conclusion,htmlUrl:r.html_url,title:r.display_title,head:r.head_sha,createdAt:r.created_at})));
+  const data=await github(c.token,'GET',prefix+'/actions/workflows/'+workflow+'/runs',undefined,{branch:c.branch,per_page:20});
+  res.json((data.workflow_runs||[]).map((r:any)=>({id:r.id,status:r.status,conclusion:r.conclusion,htmlUrl:r.html_url,title:r.display_title,event:r.event,head:r.head_sha,createdAt:r.created_at})));
  }catch(e){next(e);}}
  static async run(req:Request,res:Response,next:NextFunction){try{
   const c=current(req);const id=String(req.params.id);const pending=c.requests.get(id);

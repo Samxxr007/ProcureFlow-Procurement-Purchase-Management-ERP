@@ -3,9 +3,21 @@ import axios from 'axios';
 import request from 'supertest';
 import { app } from '../../apps/api/src/app';
 import { TEST_CATALOG } from '@procureflow/test-catalog';
-const {selectImpact}=require('../../scripts/impact-selection.cjs');
+const {selectImpact,classifyRisk}=require('../../scripts/impact-selection.cjs');
 const base='1'.repeat(40),head='2'.repeat(40),repo='Samxxr007/ProcureFlow-Procurement-Purchase-Management-ERP';
 describe('GitHub impact selection',()=>{
+ it('automatically tests critical payment changes without selecting unrelated suites',()=>{
+  const files=['apps/api/src/services/PaymentService.ts'];
+  expect(classifyRisk(files,TEST_CATALOG)).toMatchObject({level:'CRITICAL',automatic:true});
+  expect(selectImpact(files,TEST_CATALOG).selected.map((t:any)=>t.file)).toEqual(['tests/integration/payments.test.ts']);
+ });
+ it('automatically tests important goods-receipt changes',()=>{
+  expect(classifyRisk(['apps/api/src/services/GoodsReceiptService.ts'],TEST_CATALOG)).toMatchObject({level:'IMPORTANT',automatic:true});
+ });
+ it('keeps routine documentation and styling changes manual',()=>{
+  expect(classifyRisk(['README.md','apps/web/src/index.css'],TEST_CATALOG)).toMatchObject({level:'ROUTINE',automatic:false});
+ });
+
  it('selects only mapped suites for a narrow source change',()=>{
   const p=selectImpact(['apps/api/src/services/PaymentService.ts'],TEST_CATALOG);
   expect(p.selected.map((r:any)=>r.file)).toContain('tests/integration/payments.test.ts');

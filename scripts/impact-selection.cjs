@@ -18,4 +18,18 @@ function selectImpact(changed, catalog) {
  const covered=new Set(files.filter(f=>[...selected.values()].some(t=>t.reasons.some(r=>r.endsWith(f)))||selected.has(f)));
  return {changed:files,selected:[...selected.values()].sort((a,b)=>a.file.localeCompare(b.file)),unmapped:files.filter(f=>!covered.has(f))};
 }
-module.exports={selectImpact};
+function classifyRisk(changed,catalog) {
+ const reasons=[];
+ const critical=/^(prisma\/|packages\/shared\/|apps\/api\/src\/(app\.ts|routes\/|middleware\/|config\/|policies\/|workflows\/|prisma\.ts)|package(-lock)?\.json$|\.github\/workflows\/|scripts\/(impact-selection|generate-ci-tests|run-selected-tests))/;
+ const sensitive=/(Auth(Service|Controller|Policy)|GitHubAuth|GitHubQuality|Approval|Payment|Invoice|PurchaseOrder)/;
+ const important=/^(apps\/api\/src\/|apps\/web\/src\/(pages\/(auth|erp|qa)\/|services\/|context\/)|packages\/test-catalog\/|tests\/|scripts\/ci-report|vitest\.config)/;
+ let level='ROUTINE';
+ for(const file of changed){
+   const mapped=catalog.filter(t=>t.relatedSourceFiles.includes(file)||t.filePath===file);
+   let risk=critical.test(file)||(/^apps\//.test(file)&&sensitive.test(file))||mapped.some(t=>t.criticality==='CRITICAL')?'CRITICAL':important.test(file)||mapped.some(t=>t.criticality==='HIGH')?'IMPORTANT':'ROUTINE';
+   if(risk==='CRITICAL')level='CRITICAL';else if(risk==='IMPORTANT'&&level!=='CRITICAL')level='IMPORTANT';
+   if(risk!=='ROUTINE')reasons.push({file,risk});
+ }
+ return {level,automatic:level!=='ROUTINE',reasons};
+}
+module.exports={selectImpact,classifyRisk};

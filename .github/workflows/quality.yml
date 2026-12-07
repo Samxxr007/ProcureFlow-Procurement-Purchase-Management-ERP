@@ -1,6 +1,10 @@
 name: ProcureFlow Quality Gate
-run-name: ProcureFlow selective test ${{ inputs.request_id }}
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('ProcureFlow selective test {0}', inputs.request_id) || format('ProcureFlow automatic risk assessment {0}', github.sha) }}
 on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       base_sha:
@@ -26,25 +30,30 @@ jobs:
       JWT_SECRET: ci-only-isolated-secret-not-for-production
       JWT_REFRESH_SECRET: ci-only-isolated-refresh-not-for-production
       NODE_ENV: test
-      BASE_SHA: ${{ inputs.base_sha }}
-      HEAD_SHA: ${{ inputs.head_sha }}
+      BASE_SHA: ${{ inputs.base_sha || github.event.pull_request.base.sha || github.event.before }}
+      HEAD_SHA: ${{ inputs.head_sha || github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.head_sha }}
+          ref: ${{ env.HEAD_SHA }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: npm
-      - run: npm ci
-      - run: npm run prisma:generate
-      - run: npm run prisma:push
-      - run: npm run prisma:seed
-      - name: Generate selected test plan
+      - name: Assess risk and generate selected test plan
+        id: impact
         run: node scripts/generate-ci-tests.mjs
+      - if: steps.impact.outputs.run_tests == 'true'
+        run: npm ci
+      - if: steps.impact.outputs.run_tests == 'true'
+        run: npm run prisma:generate
+      - if: steps.impact.outputs.run_tests == 'true'
+        run: npm run prisma:push
+      - if: steps.impact.outputs.run_tests == 'true'
+        run: npm run prisma:seed
       - name: Execute only selected regression suites
+        if: steps.impact.outputs.run_tests == 'true'
         run: node scripts/run-selected-tests.mjs
       - name: Publish quality report
         if: always()

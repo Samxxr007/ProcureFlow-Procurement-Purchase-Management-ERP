@@ -20,6 +20,9 @@ export const RegressionIntelligence: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [retraining, setRetraining] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [runResult, setRunResult] = useState<any>(null);
+  const execute = async () => { setRunning(true); setError(''); try { const r=await api.post('/qa/regression/run',{mode:selectedMode || undefined}); setRunResult(r.data); } catch(e:any) {setError(e.response?.data?.error || 'Execution failed.');} finally {setRunning(false);} };
   const [selectedAlgorithm, setSelectedAlgorithm] = useState('RandomForest');
   const [selectedMode, setSelectedMode] = useState<string>('');
 
@@ -99,6 +102,10 @@ export const RegressionIntelligence: React.FC = () => {
       />
 
       {error && <div role="alert" className="p-3 border rounded text-red-700">{error} <button onClick={() => fetchRegressionData()}>Retry</button></div>}
+      <div className="bg-white border rounded p-3 flex flex-wrap gap-3 items-center">
+        <button disabled={running || loading} onClick={execute} className="bg-[#426B53] text-white rounded px-3 py-2 text-xs disabled:opacity-50">{running?'Executing isolated regression…':'Execute regression tests'}</button>
+        {runResult && <span className="text-xs">{runResult.mode}: {runResult.passedTests} passed, {runResult.failedTests} failed, {runResult.blockedTests} blocked · {runResult.durationMs} ms {runResult.shadow && `· Shadow selected ${runResult.shadow.plannedTests}/${runResult.shadow.totalTests}; recall ${runResult.shadow.recall == null ? "not measurable (no failures)" : Math.round(runResult.shadow.recall*100)+"%"}`}</span>}
+      </div>
       {/* Model Readiness & Adaptive Mode Recommendation Bar */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Readiness Card */}

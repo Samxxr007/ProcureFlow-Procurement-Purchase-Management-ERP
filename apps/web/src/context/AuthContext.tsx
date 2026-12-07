@@ -8,6 +8,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  completeGitHub: () => Promise<void>;
   switchUserRole: (email: string, password: string) => Promise<void>;
 }
 
@@ -44,13 +45,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password: string) => {
     const res = await api.post('/auth/login', { email, password });
-    const { user: userData, accessToken: token, refreshToken } = res.data;
+    acceptSession(res.data);
+  };
+
+  const acceptSession = (data: any) => {
+    const { user: userData, accessToken: token, refreshToken } = data;
     setUser(userData);
     setAccessToken(token);
     localStorage.setItem('procureflow_token', token);
     localStorage.setItem('procureflow_refresh', refreshToken);
     localStorage.setItem('procureflow_user', JSON.stringify(userData));
   };
+
+  const completeGitHub = async () => { const res = await api.post('/auth/github/exchange'); acceptSession(res.data); };
 
   const logout = async () => {
     try {
@@ -68,7 +75,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, accessToken, isLoading, login, logout, switchUserRole }}>
+    <AuthContext.Provider value={{ user, accessToken, isLoading, login, logout, completeGitHub, switchUserRole }}>
       {children}
     </AuthContext.Provider>
   );

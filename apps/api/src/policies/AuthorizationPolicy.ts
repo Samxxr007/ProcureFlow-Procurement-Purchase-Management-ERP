@@ -1,3 +1,4 @@
+import { VulnerabilityProfiles } from '../testing/VulnerabilityProfiles';
 import { Role, PRStatus } from '@procureflow/shared';
 
 export interface ActorContext {
@@ -15,7 +16,7 @@ export class AuthorizationPolicy {
   static canAccessPurchaseRequest(actor: ActorContext, requestedById: string): boolean {
     if (actor.role === Role.ADMIN) return true;
     if (actor.role === Role.MANAGER || actor.role === Role.PROCUREMENT || actor.role === Role.FINANCE) return true;
-    return actor.id === requestedById;
+    return actor.id === requestedById || VulnerabilityProfiles.skipOwnershipCheck();
   }
 
   /**
@@ -23,6 +24,7 @@ export class AuthorizationPolicy {
    */
   static canApprovePurchaseRequest(actor: ActorContext, requestedById: string): { allowed: boolean; reason?: string } {
     // Strict separation of duties: cannot approve self-generated request
+    if (actor.id === requestedById && VulnerabilityProfiles.skipSelfApprovalCheck()) return { allowed: true };
     if (actor.id === requestedById) {
       return { allowed: false, reason: 'Separation of duties violation: Cannot approve your own purchase request.' };
     }
@@ -40,7 +42,7 @@ export class AuthorizationPolicy {
       return { allowed: false, reason: `Modification blocked: Requisitions in ${currentStatus} status are immutable.` };
     }
     if (actor.role === Role.ADMIN) return { allowed: true };
-    if (actor.id !== requestedById) {
+    if (actor.id !== requestedById && !VulnerabilityProfiles.skipOwnershipCheck()) {
       return { allowed: false, reason: 'Resource ownership violation: Cannot modify another user’s purchase request.' };
     }
     return { allowed: true };

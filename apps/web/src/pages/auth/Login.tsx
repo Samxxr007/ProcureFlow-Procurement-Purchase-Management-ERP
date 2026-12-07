@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { Lock, Mail, ArrowRight, ShieldCheck, AlertCircle } from 'lucide-react';
 
 export const Login: React.FC = () => {
-  const { login } = useAuth();
+  const { login, completeGitHub } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -14,6 +15,15 @@ export const Login: React.FC = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const [githubEnabled, setGithubEnabled] = useState(false);
+  const exchanged = useRef(false);
+  useEffect(() => {
+    api.get('/auth/github/status').then(r=>setGithubEnabled(r.data.enabled)).catch(()=>{});
+    const status = new URLSearchParams(location.search).get('github');
+    if(status === 'failed') setError('GitHub sign-in failed. Your verified primary email must match an active ProcureFlow account.');
+    if(status === 'complete' && !exchanged.current) { exchanged.current=true; setLoading(true); completeGitHub().then(()=>navigate('/',{replace:true})).catch(()=>setError('GitHub sign-in expired. Try again.')).finally(()=>setLoading(false)); }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,6 +130,7 @@ export const Login: React.FC = () => {
             </button>
           </form>
 
+          {githubEnabled && <a href="/api/auth/github/start" className="mt-3 block text-center border rounded py-2 text-sm font-medium hover:bg-[#F3F5F1]">Sign in with GitHub</a>}
           {/* Demo Persona Shortcuts */}
           <div className="mt-6 pt-5 border-t border-[#E0E5DF]">
             <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#727D75] mb-2 uppercase">

@@ -1,0 +1,47 @@
+name: ProcureFlow Quality Gate
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: file:./ci.db
+      JWT_SECRET: ci-only-isolated-secret-not-for-production
+      JWT_REFRESH_SECRET: ci-only-isolated-refresh-not-for-production
+      NODE_ENV: test
+      BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run prisma:generate
+      - run: npm run prisma:push
+      - run: npm run prisma:seed
+      - run: node scripts/generate-ci-tests.mjs
+      - run: npm run build
+      - name: Execute full regression and generated tests
+        id: tests
+        run: npx vitest run --reporter=json --outputFile=reports/vitest.json
+      - name: Publish quality report
+        if: always()
+        env:
+          TEST_STATUS: ${{ job.status }}
+        run: node scripts/ci-report.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: procureflow-quality-report-${{ github.run_id }}
+          path: |
+            reports/
+            tests/generated/
+          if-no-files-found: warn

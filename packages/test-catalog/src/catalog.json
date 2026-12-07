@@ -4,8 +4,16 @@
     "name": "Authorization policy role matrix checks",
     "filePath": "tests/unit/policies/AuthorizationPolicy.test.ts",
     "module": "authorization",
-    "relatedSourceFiles": ["apps/api/src/policies/AuthorizationPolicy.ts"],
-    "relatedRoles": ["ADMIN", "EMPLOYEE", "MANAGER", "PROCUREMENT", "FINANCE"],
+    "relatedSourceFiles": [
+      "apps/api/src/policies/AuthorizationPolicy.ts"
+    ],
+    "relatedRoles": [
+      "ADMIN",
+      "EMPLOYEE",
+      "MANAGER",
+      "PROCUREMENT",
+      "FINANCE"
+    ],
     "criticality": "CRITICAL",
     "avgDurationMs": 42
   },
@@ -14,8 +22,13 @@
     "name": "Self-approval boundary checks",
     "filePath": "tests/unit/policies/AuthorizationPolicy.test.ts",
     "module": "authorization",
-    "relatedSourceFiles": ["apps/api/src/policies/AuthorizationPolicy.ts"],
-    "relatedRoles": ["EMPLOYEE", "MANAGER"],
+    "relatedSourceFiles": [
+      "apps/api/src/policies/AuthorizationPolicy.ts"
+    ],
+    "relatedRoles": [
+      "EMPLOYEE",
+      "MANAGER"
+    ],
     "criticality": "CRITICAL",
     "avgDurationMs": 35
   },
@@ -24,8 +37,15 @@
     "name": "Procurement workflow state machine valid transitions",
     "filePath": "tests/unit/workflows/WorkflowService.test.ts",
     "module": "workflow",
-    "relatedSourceFiles": ["apps/api/src/workflows/WorkflowService.ts"],
-    "relatedRoles": ["EMPLOYEE", "MANAGER", "PROCUREMENT", "FINANCE"],
+    "relatedSourceFiles": [
+      "apps/api/src/workflows/WorkflowService.ts"
+    ],
+    "relatedRoles": [
+      "EMPLOYEE",
+      "MANAGER",
+      "PROCUREMENT",
+      "FINANCE"
+    ],
     "criticality": "CRITICAL",
     "avgDurationMs": 48
   },
@@ -34,8 +54,13 @@
     "name": "Workflow transition rejection on illegal status jump",
     "filePath": "tests/unit/workflows/WorkflowService.test.ts",
     "module": "workflow",
-    "relatedSourceFiles": ["apps/api/src/workflows/WorkflowService.ts"],
-    "relatedRoles": ["EMPLOYEE", "MANAGER"],
+    "relatedSourceFiles": [
+      "apps/api/src/workflows/WorkflowService.ts"
+    ],
+    "relatedRoles": [
+      "EMPLOYEE",
+      "MANAGER"
+    ],
     "criticality": "HIGH",
     "avgDurationMs": 39
   },
@@ -49,7 +74,13 @@
       "apps/api/src/services/AuthService.ts",
       "apps/api/src/middleware/auth.ts"
     ],
-    "relatedRoles": ["ADMIN", "EMPLOYEE", "MANAGER", "PROCUREMENT", "FINANCE"],
+    "relatedRoles": [
+      "ADMIN",
+      "EMPLOYEE",
+      "MANAGER",
+      "PROCUREMENT",
+      "FINANCE"
+    ],
     "criticality": "CRITICAL",
     "avgDurationMs": 110
   },
@@ -63,7 +94,10 @@
       "apps/api/src/services/AuthService.ts",
       "apps/api/src/middleware/auth.ts"
     ],
-    "relatedRoles": ["ADMIN", "EMPLOYEE"],
+    "relatedRoles": [
+      "ADMIN",
+      "EMPLOYEE"
+    ],
     "criticality": "CRITICAL",
     "avgDurationMs": 95
   },
@@ -76,7 +110,10 @@
       "apps/api/src/controllers/PurchaseRequestController.ts",
       "apps/api/src/services/PurchaseRequestService.ts"
     ],
-    "relatedRoles": ["EMPLOYEE", "ADMIN"],
+    "relatedRoles": [
+      "EMPLOYEE",
+      "ADMIN"
+    ],
     "criticality": "HIGH",
     "avgDurationMs": 85
   },
@@ -89,7 +126,9 @@
       "apps/api/src/controllers/PurchaseRequestController.ts",
       "apps/api/src/policies/AuthorizationPolicy.ts"
     ],
-    "relatedRoles": ["EMPLOYEE"],
+    "relatedRoles": [
+      "EMPLOYEE"
+    ],
     "criticality": "HIGH",
     "avgDurationMs": 75
   },
@@ -102,59 +141,74 @@
       "apps/api/src/controllers/ApprovalController.ts",
       "apps/api/src/services/ApprovalService.ts"
     ],
-    "relatedRoles": ["MANAGER", "ADMIN"],
+    "relatedRoles": [
+      "MANAGER",
+      "ADMIN"
+    ],
     "criticality": "CRITICAL",
     "avgDurationMs": 90
   },
   {
     "testId": "TC-API-SUPP-01",
     "name": "Supplier creation, validation and status updates",
-    "filePath": "tests/integration/suppliers.test.ts",
+    "filePath": "tests/integration/procurement-lifecycle.test.ts",
     "module": "suppliers",
     "relatedSourceFiles": [
       "apps/api/src/controllers/SupplierController.ts",
       "apps/api/src/services/SupplierService.ts"
     ],
-    "relatedRoles": ["PROCUREMENT", "ADMIN"],
+    "relatedRoles": [
+      "PROCUREMENT",
+      "ADMIN"
+    ],
     "criticality": "MEDIUM",
     "avgDurationMs": 65
   },
   {
     "testId": "TC-API-PO-01",
     "name": "Purchase Order creation from approved PR",
-    "filePath": "tests/integration/purchase-orders.test.ts",
+    "filePath": "tests/integration/procurement-lifecycle.test.ts",
     "module": "purchase-orders",
     "relatedSourceFiles": [
       "apps/api/src/controllers/PurchaseOrderController.ts",
       "apps/api/src/services/PurchaseOrderService.ts"
     ],
-    "relatedRoles": ["PROCUREMENT", "ADMIN"],
+    "relatedRoles": [
+      "PROCUREMENT",
+      "ADMIN"
+    ],
     "criticality": "CRITICAL",
     "avgDurationMs": 115
   },
   {
     "testId": "TC-API-GR-01",
     "name": "Goods receipt recording and partial vs full delivery",
-    "filePath": "tests/integration/goods-receipts.test.ts",
+    "filePath": "tests/integration/procurement-lifecycle.test.ts",
     "module": "goods-receipts",
     "relatedSourceFiles": [
       "apps/api/src/controllers/GoodsReceiptController.ts",
       "apps/api/src/services/GoodsReceiptService.ts"
     ],
-    "relatedRoles": ["PROCUREMENT", "ADMIN"],
+    "relatedRoles": [
+      "PROCUREMENT",
+      "ADMIN"
+    ],
     "criticality": "HIGH",
     "avgDurationMs": 105
   },
   {
     "testId": "TC-API-INV-01",
     "name": "Invoice verification and 3-way matching rules",
-    "filePath": "tests/integration/invoices.test.ts",
+    "filePath": "tests/integration/procurement-lifecycle.test.ts",
     "module": "invoices",
     "relatedSourceFiles": [
       "apps/api/src/controllers/InvoiceController.ts",
       "apps/api/src/services/InvoiceService.ts"
     ],
-    "relatedRoles": ["FINANCE", "ADMIN"],
+    "relatedRoles": [
+      "FINANCE",
+      "ADMIN"
+    ],
     "criticality": "CRITICAL",
     "avgDurationMs": 120
   },
@@ -167,20 +221,25 @@
       "apps/api/src/controllers/PaymentController.ts",
       "apps/api/src/services/PaymentService.ts"
     ],
-    "relatedRoles": ["FINANCE", "ADMIN"],
+    "relatedRoles": [
+      "FINANCE",
+      "ADMIN"
+    ],
     "criticality": "CRITICAL",
     "avgDurationMs": 130
   },
   {
     "testId": "TC-API-AUDIT-01",
     "name": "Audit trail logging on sensitive financial and state actions",
-    "filePath": "tests/integration/audit.test.ts",
+    "filePath": "tests/integration/procurement-lifecycle.test.ts",
     "module": "audit",
     "relatedSourceFiles": [
       "apps/api/src/services/AuditService.ts",
       "apps/api/src/controllers/AuditController.ts"
     ],
-    "relatedRoles": ["ADMIN"],
+    "relatedRoles": [
+      "ADMIN"
+    ],
     "criticality": "MEDIUM",
     "avgDurationMs": 60
   },
@@ -195,7 +254,13 @@
       "apps/api/src/testing/StateOracle.ts",
       "apps/api/src/policies/AuthorizationPolicy.ts"
     ],
-    "relatedRoles": ["ADMIN", "EMPLOYEE", "MANAGER", "PROCUREMENT", "FINANCE"],
+    "relatedRoles": [
+      "ADMIN",
+      "EMPLOYEE",
+      "MANAGER",
+      "PROCUREMENT",
+      "FINANCE"
+    ],
     "criticality": "CRITICAL",
     "avgDurationMs": 650
   }

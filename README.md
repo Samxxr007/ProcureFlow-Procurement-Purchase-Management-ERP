@@ -433,3 +433,15 @@ Detailed documentation is available in the [`docs/`](docs/) directory:
 ## 📜 License
 
 This project is created for academic capstone demonstration purposes.
+
+## GitHub integration and automated quality gate
+
+The workflow at `.github/workflows/quality.yml` runs for pushes, pull requests and manual dispatch. It uses an isolated CI database, generates a change-specific executable contract test and impact plan, runs the entire regression suite, builds both applications, and publishes a Markdown job summary plus downloadable JSON/test artifacts even when a test fails. Open the repository **Actions → ProcureFlow Quality Gate → run → Artifacts**. Generated tests are not silently committed to the main branch.
+
+### GitHub sign-in
+
+Register a GitHub OAuth App with homepage `http://localhost:5173` and callback `http://localhost:5173/api/auth/github/callback`. Configure `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_CALLBACK_URL`, and `APP_ORIGIN` in the API environment (never commit the secret). In production use HTTPS and the deployed origin. The verified primary GitHub email must match an existing active ERP account. OAuth never creates accounts or grants roles.
+
+### Isolated Quality Lab
+
+Run the app from a full repository checkout with dependencies installed and Node.js 22.13+ (the isolated test runner uses Node SQLite). The administrator can execute an authorization scenario or regression run from Quality Lab. Every run receives a fresh seeded temporary DB with a separate process; only test result metadata is imported into the application database. Deliberate faults are available only in the isolated test worker. Regression selection remains conservative until sufficient actual training evidence exists. Catalog entries mapped to the same test file share its suite-level outcome. GitHub CI always runs the full suite as a quality gate.

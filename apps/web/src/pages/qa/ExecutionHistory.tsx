@@ -54,6 +54,7 @@ export const ExecutionHistory: React.FC = () => {
         }
       />
 
+      <a href="https://github.com/Samxxr007/ProcureFlow-Procurement-Purchase-Management-ERP/actions" target="_blank" rel="noreferrer" className="inline-flex text-xs font-medium text-[#426B53] underline">GitHub Actions — automatic execution reports</a>
       {/* Runs Table */}
       <div className="bg-white border border-[#E0E5DF] rounded-lg shadow-sm overflow-hidden">
         <div className="overflow-x-auto">

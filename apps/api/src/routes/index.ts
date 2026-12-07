@@ -1,3 +1,4 @@
+import { GitHubAuthController } from '../controllers/GitHubAuthController';
 import { Router } from 'express';
 import { AuthController, UserController } from '../controllers/AuthController';
 import { PurchaseRequestController, ApprovalController } from '../controllers/PurchaseRequestController';
@@ -18,6 +19,10 @@ import { Role } from '@procureflow/shared';
 const router = Router();
 
 // --- Auth Routes ---
+router.get('/auth/github/status', GitHubAuthController.status);
+router.get('/auth/github/start', GitHubAuthController.start);
+router.get('/auth/github/callback', GitHubAuthController.callback);
+router.post('/auth/github/exchange', GitHubAuthController.exchange);
 router.post('/auth/login', AuthController.login);
 router.post('/auth/logout', authenticateToken, AuthController.logout);
 router.post('/auth/refresh', AuthController.refresh);
@@ -87,6 +92,7 @@ router.get('/qa/scenarios', authenticateToken, requireRole(Role.ADMIN), QAContro
 router.post('/qa/scenarios/run', authenticateToken, requireRole(Role.ADMIN), QAController.runScenarios);
 router.get('/qa/runs', authenticateToken, requireRole(Role.ADMIN), QAController.listRuns);
 router.get('/qa/runs/:id', authenticateToken, requireRole(Role.ADMIN), QAController.getRunById);
+router.post('/qa/regression/run', authenticateToken, requireRole(Role.ADMIN), QAController.executeRegression);
 router.get('/qa/regression/analyze', authenticateToken, requireRole(Role.ADMIN), QAController.analyzeRegression);
 router.get('/qa/regression/git', authenticateToken, requireRole(Role.ADMIN), QAController.getGitAnalysis);
 router.get('/qa/model/status', authenticateToken, requireRole(Role.ADMIN), QAController.getModelStatus);

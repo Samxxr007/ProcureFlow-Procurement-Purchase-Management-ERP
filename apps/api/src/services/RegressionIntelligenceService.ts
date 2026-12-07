@@ -141,7 +141,7 @@ export class RegressionIntelligenceService {
     }
 
     let mode = forceMode || (mlResponse ? mlResponse.mode_recommendation as ExecutionMode : ExecutionMode.FULL);
-    if (readiness.score < 0.35 || !readiness.factors.modelAvailable || !mlResponse) {
+    if (mode !== ExecutionMode.SHADOW && (readiness.score < 0.35 || !readiness.factors.modelAvailable || !mlResponse)) {
       mode = ExecutionMode.FULL;
     }
 

@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+const read = p => {try{return JSON.parse(fs.readFileSync(p,'utf8'))}catch{return null}};
+const plan=read('reports/test-plan.json');
+const results=read('reports/vitest.json');
+const status=process.env.TEST_STATUS || 'unknown';
+const report=`# ProcureFlow automated quality report\n\n- Commit: ${process.env.GITHUB_SHA || plan?.commit || 'unknown'}\n- Status: ${status}\n- Tests: ${results?.numTotalTests ?? 'not available'}\n- Passed: ${results?.numPassedTests ?? 'not available'}\n- Failed: ${results?.numFailedTests ?? 'not available'}\n- Changed files: ${plan?.changed.length ?? 'not available'}\n- Mapped test suites: ${plan?.mappedSuites.length ?? 'not available'}\n\nGenerated contract tests and raw test outcomes are included in the downloadable artifact.\n`;
+fs.mkdirSync('reports',{recursive:true});
+fs.writeFileSync('reports/summary.md',report);
+if(process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,report);
+console.log(report);

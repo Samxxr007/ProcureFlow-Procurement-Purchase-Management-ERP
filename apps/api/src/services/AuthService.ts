@@ -20,6 +20,10 @@ export class AuthService {
       throw { status: 401, message: 'Invalid credentials or account is deactivated.' };
     }
 
+    return this.issueSession(user, ipAddress);
+  }
+
+  static async issueSession(user: {id:string;email:string;name:string;role:string;department:string|null;isActive:boolean}, ipAddress?: string) {
     // Generate refresh token and session in DB
     const refreshToken = jwt.sign(
       { userId: user.id, nonce: `${Date.now()}-${Math.random().toString(36).substring(2)}` },
@@ -114,7 +118,7 @@ export class AuthService {
     });
 
     // Reuse detection: if token is expired, revoked, or non-existent, revoke all user sessions
-    if (!session || session.revokedAt !== null || session.expiresAt < new Date()) {
+    if (!session || !session.user.isActive || session.revokedAt !== null || session.expiresAt < new Date()) {
       if (payload.userId) {
         // Suspected token reuse: revoke all active sessions for this user
         await prisma.session.updateMany({

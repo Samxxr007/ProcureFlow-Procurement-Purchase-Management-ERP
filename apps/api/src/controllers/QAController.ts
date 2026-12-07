@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../prisma';
 import { AUTH_SCENARIOS, TEST_CATALOG } from '@procureflow/test-catalog';
-import { ScenarioRunner } from '../testing/ScenarioRunner';
+import { IsolatedQualityService } from '../services/IsolatedQualityService';
 import { RegressionIntelligenceService } from '../services/RegressionIntelligenceService';
 import { GitAnalysisService } from '../services/GitAnalysisService';
 import { ExecutionMode } from '@procureflow/shared';
@@ -74,18 +74,17 @@ export class QAController {
   static async runScenarios(req: Request, res: Response, next: NextFunction) {
     try {
       const { scenarioId, environment } = req.body;
-      if (process.env.QA_ALLOW_SCENARIO_RUNS !== 'true') {
-        res.status(403).json({ error: 'Scenario execution requires a dedicated seeded QA instance (QA_ALLOW_SCENARIO_RUNS=true). Never enable on a live ERP database.' });
-        return;
-      }
-      const app = req.app;
-      const result = await ScenarioRunner.runScenarios(
-        app,
-        scenarioId || 'ALL',
-        environment === 'vulnerable' ? 'vulnerable' : 'standard'
-      );
+      const result = await IsolatedQualityService.scenarios(scenarioId || 'ALL', environment === 'vulnerable' ? 'vulnerable' : 'standard');
       res.json(result);
     } catch (err) { next(err); }
+  }
+
+  static async executeRegression(req: Request, res: Response, next: NextFunction) {
+    try {
+      const mode = req.body.mode;
+      if (mode && !Object.values(ExecutionMode).includes(mode)) { res.status(400).json({error:'Invalid regression mode.'}); return; }
+      res.json(await IsolatedQualityService.regression(mode));
+    } catch(err) { next(err); }
   }
 
   static async listRuns(req: Request, res: Response, next: NextFunction) {

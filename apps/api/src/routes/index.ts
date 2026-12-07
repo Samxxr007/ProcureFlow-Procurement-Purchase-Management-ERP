@@ -58,41 +58,41 @@ router.post('/products', authenticateToken, requireRole(Role.PROCUREMENT, Role.A
 router.get('/products/:id', authenticateToken, ProductController.getById);
 
 // --- Purchase Orders ---
-router.get('/purchase-orders', authenticateToken, PurchaseOrderController.list);
+router.get('/purchase-orders', authenticateToken, requireRole(Role.PROCUREMENT, Role.FINANCE), PurchaseOrderController.list);
 router.post('/purchase-orders', authenticateToken, requireRole(Role.PROCUREMENT, Role.ADMIN), PurchaseOrderController.create);
-router.get('/purchase-orders/:id', authenticateToken, PurchaseOrderController.getById);
+router.get('/purchase-orders/:id', authenticateToken, requireRole(Role.PROCUREMENT, Role.FINANCE), PurchaseOrderController.getById);
 
 // --- Goods Receipts ---
-router.get('/goods-receipts', authenticateToken, GoodsReceiptController.list);
+router.get('/goods-receipts', authenticateToken, requireRole(Role.PROCUREMENT, Role.FINANCE), GoodsReceiptController.list);
 router.post('/goods-receipts', authenticateToken, requireRole(Role.PROCUREMENT, Role.ADMIN), GoodsReceiptController.create);
-router.get('/goods-receipts/:id', authenticateToken, GoodsReceiptController.getById);
+router.get('/goods-receipts/:id', authenticateToken, requireRole(Role.PROCUREMENT, Role.FINANCE), GoodsReceiptController.getById);
 
 // --- Invoices ---
-router.get('/invoices', authenticateToken, InvoiceController.list);
+router.get('/invoices', authenticateToken, requireRole(Role.FINANCE), InvoiceController.list);
 router.post('/invoices', authenticateToken, requireRole(Role.FINANCE, Role.ADMIN), InvoiceController.create);
-router.get('/invoices/:id', authenticateToken, InvoiceController.getById);
+router.get('/invoices/:id', authenticateToken, requireRole(Role.FINANCE), InvoiceController.getById);
 router.post('/invoices/:id/verify', authenticateToken, requireRole(Role.FINANCE, Role.ADMIN), InvoiceController.verify);
 
 // --- Payments ---
-router.get('/payments', authenticateToken, PaymentController.list);
+router.get('/payments', authenticateToken, requireRole(Role.FINANCE), PaymentController.list);
 router.post('/payments', authenticateToken, requireRole(Role.FINANCE, Role.ADMIN), PaymentController.processPayment);
-router.get('/payments/:id', authenticateToken, PaymentController.getById);
+router.get('/payments/:id', authenticateToken, requireRole(Role.FINANCE), PaymentController.getById);
 
 // --- Audit Events ---
 router.get('/audit-events', authenticateToken, requireRole(Role.ADMIN), AuditController.list);
 
 // --- Quality Lab API ---
-router.get('/qa/overview', authenticateToken, QAController.getOverview);
-router.get('/qa/scenarios', authenticateToken, QAController.listScenarios);
-router.post('/qa/scenarios/run', authenticateToken, QAController.runScenarios);
-router.get('/qa/runs', authenticateToken, QAController.listRuns);
-router.get('/qa/runs/:id', authenticateToken, QAController.getRunById);
-router.get('/qa/regression/analyze', authenticateToken, QAController.analyzeRegression);
-router.get('/qa/regression/git', authenticateToken, QAController.getGitAnalysis);
-router.get('/qa/model/status', authenticateToken, QAController.getModelStatus);
-router.post('/qa/model/train', authenticateToken, QAController.trainModel);
-router.get('/qa/defects', authenticateToken, QAController.listDefects);
-router.patch('/qa/defects/:id', authenticateToken, QAController.updateDefect);
-router.get('/qa/reports/:type', authenticateToken, QAController.exportReport);
+router.get('/qa/overview', authenticateToken, requireRole(Role.ADMIN), QAController.getOverview);
+router.get('/qa/scenarios', authenticateToken, requireRole(Role.ADMIN), QAController.listScenarios);
+router.post('/qa/scenarios/run', authenticateToken, requireRole(Role.ADMIN), QAController.runScenarios);
+router.get('/qa/runs', authenticateToken, requireRole(Role.ADMIN), QAController.listRuns);
+router.get('/qa/runs/:id', authenticateToken, requireRole(Role.ADMIN), QAController.getRunById);
+router.get('/qa/regression/analyze', authenticateToken, requireRole(Role.ADMIN), QAController.analyzeRegression);
+router.get('/qa/regression/git', authenticateToken, requireRole(Role.ADMIN), QAController.getGitAnalysis);
+router.get('/qa/model/status', authenticateToken, requireRole(Role.ADMIN), QAController.getModelStatus);
+router.post('/qa/model/train', authenticateToken, requireRole(Role.ADMIN), QAController.trainModel);
+router.get('/qa/defects', authenticateToken, requireRole(Role.ADMIN), QAController.listDefects);
+router.patch('/qa/defects/:id', authenticateToken, requireRole(Role.ADMIN), QAController.updateDefect);
+router.get('/qa/reports/:type', authenticateToken, requireRole(Role.ADMIN), QAController.exportReport);
 
 export default router;

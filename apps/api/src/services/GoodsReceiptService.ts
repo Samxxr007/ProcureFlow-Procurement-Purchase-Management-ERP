@@ -57,30 +57,39 @@ export class GoodsReceiptService {
 
     const po = await prisma.purchaseOrder.findUnique({
       where: { id: input.purchaseOrderId },
-      include: { items: true, purchaseRequest: true },
+      include: { items: true, purchaseRequest: true, goodsReceipts: { include: { items: true } } },
     });
 
     if (!po) {
       throw { status: 404, message: 'Purchase Order not found.' };
     }
 
-    if (po.status === POStatus.CANCELLED) {
-      throw { status: 400, message: 'Cannot receive goods for a cancelled purchase order.' };
+    if (po.status !== POStatus.ISSUED && po.status !== POStatus.PARTIALLY_RECEIVED) {
+      throw { status: 400, message: 'Purchase order is not open for receipt.' };
     }
 
     if (!input.items || input.items.length === 0) {
       throw { status: 400, message: 'Goods Receipt must contain at least one item inspection record.' };
     }
 
-    let isPartial = false;
-    for (const item of input.items) {
-      if (item.receivedQuantity < 0) {
-        throw { status: 400, message: 'Received quantity cannot be negative.' };
-      }
-      if (item.receivedQuantity < item.orderedQuantity) {
-        isPartial = true;
-      }
+    const remaining = new Map<string, number>();
+    for (const item of po.items) remaining.set(item.itemDescription, (remaining.get(item.itemDescription) || 0) + item.quantity);
+    for (const receipt of po.goodsReceipts) for (const item of receipt.items) {
+      remaining.set(item.itemDescription, (remaining.get(item.itemDescription) || 0) - item.receivedQuantity + item.damagedQuantity);
     }
+    let received = 0;
+    for (const item of input.items) {
+      const left = remaining.get(item.itemDescription);
+      const damaged = item.damagedQuantity ?? 0;
+      if (left === undefined || !Number.isFinite(item.receivedQuantity) || !Number.isFinite(damaged) ||
+          damaged < 0 || item.receivedQuantity < damaged || item.receivedQuantity > left) {
+        throw { status: 400, message: 'Invalid receipt item or quantity exceeds outstanding order balance.' };
+      }
+      remaining.set(item.itemDescription, left - item.receivedQuantity + damaged);
+      received += item.receivedQuantity;
+    }
+    if (received <= 0) throw { status: 400, message: 'Record at least one delivered unit.' };
+    const isPartial = [...remaining.values()].some(q => q > 0.000001);
 
     const count = await prisma.goodsReceipt.count();
     const grNumber = `GR-${new Date().getFullYear()}-${String(count + 1).padStart(5, '0')}`;

@@ -149,7 +149,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           </div>
 
           {/* Section: Quality Lab */}
-          <div>
+          {role === Role.ADMIN && <div>
             <div className="px-3 mb-2 flex items-center justify-between">
               <span className="text-[10px] font-mono tracking-wider text-[#426B53] font-bold uppercase bg-[#EAF1EB]/10 px-1.5 py-0.5 rounded">
                 Quality Lab
@@ -186,7 +186,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                 <span>Quality Reports</span>
               </NavLink>
             </nav>
-          </div>
+          </div>}
         </div>
 
         {/* Sidebar Footer */}

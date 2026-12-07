@@ -54,7 +54,7 @@ export const GoodsReceipts: React.FC = () => {
         foundPO.items.map((i: any) => ({
           itemDescription: i.itemDescription,
           orderedQuantity: i.quantity,
-          receivedQuantity: i.quantity,
+          receivedQuantity: Math.max(0, i.quantity - (foundPO.goodsReceipts || []).flatMap((g: any) => g.items || []).filter((g: any) => g.itemDescription === i.itemDescription).reduce((sum: number, g: any) => sum + g.receivedQuantity - g.damagedQuantity, 0)),
           damagedQuantity: 0,
         }))
       );

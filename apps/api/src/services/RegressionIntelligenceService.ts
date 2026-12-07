@@ -57,7 +57,7 @@ export class RegressionIntelligenceService {
     let mlOnline = false;
     try {
       const resp = await axios.get(`${ENV.ML_SERVICE_URL}/status`, { timeout: 1500 });
-      mlOnline = resp.data.model_available || resp.status === 200;
+      mlOnline = resp.data.model_available === true;
     } catch {
       mlOnline = false;
     }
@@ -141,7 +141,7 @@ export class RegressionIntelligenceService {
     }
 
     let mode = forceMode || (mlResponse ? mlResponse.mode_recommendation as ExecutionMode : ExecutionMode.FULL);
-    if (readiness.score < 0.35 && !forceMode) {
+    if (readiness.score < 0.35 || !readiness.factors.modelAvailable || !mlResponse) {
       mode = ExecutionMode.FULL;
     }
 
@@ -170,7 +170,7 @@ export class RegressionIntelligenceService {
           : 'EXPANDED mode: test skipped (low predicted regression risk, non-critical).';
       } else {
         // SELECTIVE
-        isSelected = hasDirectOverlap || probability >= 0.35 || (tc.criticality === 'CRITICAL' && hasDirectOverlap);
+        isSelected = hasDirectOverlap || probability >= 0.35 || tc.criticality === 'CRITICAL';
         reason = isSelected
           ? `SELECTIVE mode: test targeted for execution based on high risk factor (${(probability * 100).toFixed(0)}%).`
           : 'SELECTIVE mode: excluded based on historical stability and unaffected code paths.';
@@ -235,6 +235,7 @@ export class RegressionIntelligenceService {
   static async triggerModelRetraining(algorithm = 'RandomForest') {
     const history = await prisma.testExecutionHistory.findMany({
       include: { testCase: true },
+      orderBy: { timestamp: "asc" },
     });
 
     if (history.length < 5) {
@@ -244,22 +245,28 @@ export class RegressionIntelligenceService {
       };
     }
 
+    const commitRecords = await prisma.gitCommit.findMany({ include: { files: true } });
+    const prior: Record<string, {total: number; failed: number}> = {};
     const observations = history.map((h) => {
       let files: string[] = [];
       try {
         files = JSON.parse(h.testCase.relatedSourceFiles);
       } catch {}
 
+      const changed = commitRecords.find(c => c.commitHash === h.commitHash)?.files || [];
+      const stats = prior[h.testId] || { total: 0, failed: 0 };
+      const failureRate = stats.total ? stats.failed / stats.total : 0;
+      prior[h.testId] = { total: stats.total + 1, failed: stats.failed + Number(h.outcome === TestOutcome.FAILED) };
       return {
         commit_hash: h.commitHash,
         test_id: h.testId,
         module: h.testCase.module,
-        changed_files: files,
-        file_overlap_ratio: files.length > 0 ? 0.5 : 0.0,
-        lines_added: 20,
-        lines_deleted: 5,
+        changed_files: changed.map(f => f.filePath),
+        file_overlap_ratio: files.length ? files.filter(f => changed.some(c => c.filePath === f)).length / files.length : 0,
+        lines_added: changed.reduce((sum, f) => sum + f.additions, 0),
+        lines_deleted: changed.reduce((sum, f) => sum + f.deletions, 0),
         criticality: h.testCase.criticality,
-        historical_failure_rate: h.outcome === TestOutcome.FAILED ? 1.0 : 0.0,
+        historical_failure_rate: failureRate,
         flakiness_score: 0.0,
         avg_duration_ms: h.durationMs,
         actual_outcome: h.outcome,

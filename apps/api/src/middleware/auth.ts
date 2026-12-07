@@ -39,19 +39,21 @@ export async function authenticateToken(req: Request, res: Response, next: NextF
         where: { id: payload.sessionId },
       });
 
-      if (!session || session.revokedAt !== null || session.expiresAt < new Date()) {
+      if (!session || session.userId !== payload.userId || session.revokedAt !== null || session.expiresAt < new Date()) {
         res.status(401).json({ error: 'Session has been invalidated or expired.' });
         return;
       }
     }
 
+    const user = await prisma.user.findUnique({ where: { id: payload.userId } });
+    if (!user?.isActive) { res.status(401).json({ error: "Account unavailable." }); return; }
     req.user = {
       id: payload.userId,
-      email: payload.email,
-      name: payload.name,
-      role: payload.role,
+      email: user.email,
+      name: user.name,
+      role: user.role,
       sessionId: payload.sessionId,
-      department: payload.department,
+      department: user.department,
     };
 
     next();

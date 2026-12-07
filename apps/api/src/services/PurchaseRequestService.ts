@@ -193,11 +193,8 @@ export class PurchaseRequestService {
       data.totalAmount = calculatedTotal;
 
       // Replace items
-      await prisma.purchaseRequestItem.deleteMany({
-        where: { purchaseRequestId: id },
-      });
-
       data.items = {
+        deleteMany: {},
         create: updates.items.map((i) => ({
           productId: i.productId || null,
           itemDescription: i.itemDescription.trim(),
@@ -231,11 +228,11 @@ export class PurchaseRequestService {
       throw { status: 404, message: 'Purchase request not found.' };
     }
 
-    if (actor.role === Role.EMPLOYEE && pr.requestedById !== actor.id) {
+    if (actor.role !== Role.ADMIN && pr.requestedById !== actor.id) {
       throw { status: 403, message: 'Resource ownership violation: Cannot submit another user’s draft request.' };
     }
 
-    WorkflowService.assertTransition(pr.status, PRStatus.SUBMITTED);
+    if (!WorkflowService.isValidTransition(pr.status, PRStatus.SUBMITTED)) throw { status: 400, message: 'Only draft requests can be submitted.' };
 
     const updated = await prisma.purchaseRequest.update({
       where: { id },
@@ -260,6 +257,9 @@ export class PurchaseRequestService {
       throw { status: 404, message: 'Purchase request not found.' };
     }
 
+    if (targetStatus === PRStatus.SUBMITTED) return this.submit(id, actor);
+    if (targetStatus !== PRStatus.CANCELLED) throw { status: 400, message: 'Use the dedicated workflow operation.' };
+    if (actor.id !== pr.requestedById && actor.role !== Role.ADMIN) throw { status: 403, message: 'Only the request owner or administrator can cancel.' };
     try {
       WorkflowService.assertTransition(pr.status, targetStatus);
     } catch (err: any) {

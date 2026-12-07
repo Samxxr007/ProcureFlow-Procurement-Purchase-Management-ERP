@@ -46,9 +46,9 @@ export class QAController {
         orderBy: { completedAt: 'desc' },
       });
 
-      const fullDuration = fullSuiteRun?.durationMs || 1200;
-      const selectiveDuration = selectiveRun?.durationMs || 420;
-      const timeReductionPct = Math.round(((fullDuration - selectiveDuration) / fullDuration) * 100);
+      const fullDuration = fullSuiteRun?.durationMs;
+      const selectiveDuration = selectiveRun?.durationMs;
+      const timeReductionPct = fullDuration && selectiveDuration != null && fullSuiteRun?.commitHash && fullSuiteRun.commitHash === selectiveRun?.commitHash ? Math.round(((fullDuration - selectiveDuration) / fullDuration) * 100) : null;
 
       res.json({
         totalTestCatalogCount: TEST_CATALOG.length,
@@ -58,8 +58,8 @@ export class QAController {
         openDefects: openDefectsCount,
         criticalDefects: criticalDefectsCount,
         modelReadiness: readiness,
-        runtimeReductionPct: Math.max(0, timeReductionPct),
-        passRatePct: allTestHistory.length > 0 ? Math.round((passedHistorical / allTestHistory.length) * 100) : 100,
+        runtimeReductionPct: timeReductionPct,
+        passRatePct: allTestHistory.length > 0 ? Math.round((passedHistorical / allTestHistory.length) * 100) : null,
         recentDefects,
       });
     } catch (err) { next(err); }
@@ -74,6 +74,10 @@ export class QAController {
   static async runScenarios(req: Request, res: Response, next: NextFunction) {
     try {
       const { scenarioId, environment } = req.body;
+      if (process.env.QA_ALLOW_SCENARIO_RUNS !== 'true') {
+        res.status(403).json({ error: 'Scenario execution requires a dedicated seeded QA instance (QA_ALLOW_SCENARIO_RUNS=true). Never enable on a live ERP database.' });
+        return;
+      }
       const app = req.app;
       const result = await ScenarioRunner.runScenarios(
         app,

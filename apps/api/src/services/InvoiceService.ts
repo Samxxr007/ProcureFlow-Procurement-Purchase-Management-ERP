@@ -59,6 +59,9 @@ export class InvoiceService {
     });
     if (!po) throw { status: 404, message: 'Associated Purchase Order not found.' };
 
+    if (po.supplierId !== input.supplierId || !Number.isFinite(input.amount) || Math.abs(input.amount - po.totalAmount) > 0.01) throw { status: 400, message: 'Invoice supplier and amount must match the purchase order.' };
+    if (Number.isNaN(new Date(input.dueDate).getTime())) throw { status: 400, message: 'Valid due date required.' };
+    if (await prisma.invoice.findFirst({ where: { purchaseOrderId: po.id } })) throw { status: 409, message: 'Purchase order already has an invoice.' };
     const existing = await prisma.invoice.findUnique({
       where: { invoiceNumber: input.invoiceNumber },
     });
@@ -106,6 +109,8 @@ export class InvoiceService {
 
     if (!inv) throw { status: 404, message: 'Invoice not found.' };
 
+    if (inv.status !== InvoiceStatus.PENDING) throw { status: 400, message: 'Only pending invoices can be verified.' };
+    if (inv.purchaseOrder.status !== 'FULFILLED' || inv.supplierId !== inv.purchaseOrder.supplierId || Math.abs(inv.amount - inv.purchaseOrder.totalAmount) > 0.01) throw { status: 400, message: 'Three-way match requires complete receipt and matching supplier and total.' };
     // 3-way matching validation: PO must have accepted goods receipt
     const hasAcceptedGR = inv.purchaseOrder.goodsReceipts.some(
       (gr) => gr.status === GRStatus.ACCEPTED

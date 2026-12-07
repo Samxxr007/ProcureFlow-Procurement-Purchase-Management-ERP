@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Role } from '@procureflow/shared';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppShell } from './components/AppShell';
 
@@ -46,6 +47,11 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   return <>{children}</>;
 };
 
+const RoleRoute: React.FC<{ children: React.ReactNode; roles: string[] }> = ({ children, roles }) => {
+  const { user } = useAuth();
+  return user && (user.role === Role.ADMIN || roles.includes(user.role)) ? <>{children}</> : <Navigate to="/" replace />;
+};
+
 export const App: React.FC = () => {
   return (
     <AuthProvider>
@@ -65,22 +71,22 @@ export const App: React.FC = () => {
             <Route path="/purchase-requests" element={<PurchaseRequests />} />
             <Route path="/purchase-requests/new" element={<CreatePurchaseRequest />} />
             <Route path="/purchase-requests/:id" element={<PurchaseRequestDetails />} />
-            <Route path="/approvals" element={<ApprovalQueue />} />
-            <Route path="/suppliers" element={<Suppliers />} />
-            <Route path="/purchase-orders" element={<PurchaseOrders />} />
-            <Route path="/goods-receipts" element={<GoodsReceipts />} />
-            <Route path="/invoices" element={<Invoices />} />
-            <Route path="/payments" element={<Payments />} />
-            <Route path="/audit-log" element={<AuditLog />} />
-            <Route path="/users" element={<Users />} />
+            <Route path="/approvals" element={<RoleRoute roles={[Role.MANAGER]}><ApprovalQueue /></RoleRoute>} />
+            <Route path="/suppliers" element={<RoleRoute roles={[Role.PROCUREMENT, Role.FINANCE]}><Suppliers /></RoleRoute>} />
+            <Route path="/purchase-orders" element={<RoleRoute roles={[Role.PROCUREMENT, Role.FINANCE]}><PurchaseOrders /></RoleRoute>} />
+            <Route path="/goods-receipts" element={<RoleRoute roles={[Role.PROCUREMENT, Role.FINANCE]}><GoodsReceipts /></RoleRoute>} />
+            <Route path="/invoices" element={<RoleRoute roles={[Role.FINANCE]}><Invoices /></RoleRoute>} />
+            <Route path="/payments" element={<RoleRoute roles={[Role.FINANCE]}><Payments /></RoleRoute>} />
+            <Route path="/audit-log" element={<RoleRoute roles={[]}><AuditLog /></RoleRoute>} />
+            <Route path="/users" element={<RoleRoute roles={[]}><Users /></RoleRoute>} />
 
             {/* Quality Lab Routes */}
-            <Route path="/qa" element={<QAOverview />} />
-            <Route path="/qa/authorization" element={<AuthorizationLab />} />
-            <Route path="/qa/regression" element={<RegressionIntelligence />} />
-            <Route path="/qa/execution" element={<ExecutionHistory />} />
-            <Route path="/qa/defects" element={<DefectRepository />} />
-            <Route path="/qa/reports" element={<QualityReports />} />
+            <Route path="/qa" element={<RoleRoute roles={[]}><QAOverview /></RoleRoute>} />
+            <Route path="/qa/authorization" element={<RoleRoute roles={[]}><AuthorizationLab /></RoleRoute>} />
+            <Route path="/qa/regression" element={<RoleRoute roles={[]}><RegressionIntelligence /></RoleRoute>} />
+            <Route path="/qa/execution" element={<RoleRoute roles={[]}><ExecutionHistory /></RoleRoute>} />
+            <Route path="/qa/defects" element={<RoleRoute roles={[]}><DefectRepository /></RoleRoute>} />
+            <Route path="/qa/reports" element={<RoleRoute roles={[]}><QualityReports /></RoleRoute>} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

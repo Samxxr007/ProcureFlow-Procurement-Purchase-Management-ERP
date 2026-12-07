@@ -156,7 +156,7 @@ export const RegressionIntelligence: React.FC = () => {
           {/* Mode Override Buttons */}
           <div className="flex items-center gap-1.5 pt-2 border-t border-[#E0E5DF] text-[11px] font-mono">
             <span className="text-[#727D75]">Scope:</span>
-            {['', 'FULL', 'EXPANDED', 'SELECTIVE'].map((m) => (
+            {['', 'FULL', 'EXPANDED', 'SELECTIVE', 'SHADOW'].map((m) => (
               <button
                 key={m}
                 onClick={() => setSelectedMode(m)}
@@ -183,8 +183,8 @@ export const RegressionIntelligence: React.FC = () => {
               <span className="text-xs text-[#727D75]">tests targeted</span>
             </div>
             <p className="text-xs text-[#727D75] mt-2">
-              Skipping {Math.max(0, (totalSuiteCount || 16) - (selectedCount || 0))} non-relevant tests saves ~
-              {Math.max(0, Math.round((1 - (selectedCount / (totalSuiteCount || 16))) * 100))}% runtime.
+              Skipping {Math.max(0, (totalSuiteCount || 0) - (selectedCount || 0))} tests targets
+              {Math.max(0, Math.round((1 - (selectedCount / (totalSuiteCount || 16))) * 100))}% fewer tests (not measured runtime).
             </p>
           </div>
 

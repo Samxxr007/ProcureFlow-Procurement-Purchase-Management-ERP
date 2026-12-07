@@ -128,7 +128,7 @@ export const QAOverview: React.FC = () => {
             <Clock className="w-4 h-4 text-[#397754]" />
           </div>
           <div className="text-2xl font-bold font-mono text-[#397754]">
-            ~{runtimeReductionPct || 65}%
+            {runtimeReductionPct == null ? "Not measured" : runtimeReductionPct + "%"}
           </div>
           <div className="text-[10px] text-[#727D75] mt-1">Suite execution reduction</div>
         </div>
@@ -139,7 +139,7 @@ export const QAOverview: React.FC = () => {
             <CheckCircle2 className="w-4 h-4 text-[#397754]" />
           </div>
           <div className="text-2xl font-bold font-mono text-[#252D28]">
-            {passRatePct || 100}%
+            {passRatePct == null ? "No runs" : passRatePct + "%"}
           </div>
           <div className="text-[10px] text-[#727D75] mt-1">Empirical test observations</div>
         </div>

@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import { GitAnalysisService } from '../services/GitAnalysisService';
 import request from 'supertest';
 import { prisma } from '../prisma';
 import { ENV } from '../config/env';
@@ -36,6 +37,7 @@ export class ScenarioRunner {
     environment: SecurityProfile = 'standard'
   ): Promise<ScenarioRunSummary> {
     const startTime = Date.now();
+    const git = await GitAnalysisService.analyzeRecentChanges();
     VulnerabilityProfiles.setProfile(environment);
 
     const scenariosToRun = targetScenarioId && targetScenarioId !== 'ALL'
@@ -46,6 +48,7 @@ export class ScenarioRunner {
     const testRun = await prisma.testRun.create({
       data: {
         mode: 'FULL',
+        commitHash: git.commitHash,
         status: 'RUNNING',
         totalTests: scenariosToRun.length,
         selectedTests: scenariosToRun.length,
@@ -60,6 +63,7 @@ export class ScenarioRunner {
 
     try {
       for (const scenario of scenariosToRun) {
+        const scenarioStart = Date.now();
         let scenarioPassed = true;
         let lastHttpStatus = 0;
         let expectedStatus = 200;
@@ -177,10 +181,10 @@ export class ScenarioRunner {
         // Record into TestExecutionHistory for ML training feedback loop!
         await prisma.testExecutionHistory.create({
           data: {
-            commitHash: 'a7b8c9d012345678',
+            commitHash: git.commitHash,
             testId: 'TC-SCENARIO-AUTH-ALL',
             outcome: scenarioPassed ? TestOutcome.PASSED : TestOutcome.FAILED,
-            durationMs: 45,
+            durationMs: Date.now() - scenarioStart,
             failureCategory: scenarioPassed ? null : 'AUTHORIZATION_INTEGRITY_VIOLATION',
           },
         }).catch(() => {});

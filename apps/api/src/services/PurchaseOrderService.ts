@@ -25,7 +25,7 @@ export class PurchaseOrderService {
         purchaseRequest: {
           select: { id: true, prNumber: true, title: true, requestedBy: { select: { name: true } } },
         },
-        goodsReceipts: true,
+        goodsReceipts: { include: { items: true } },
         invoices: true,
         items: true,
       },
@@ -38,9 +38,9 @@ export class PurchaseOrderService {
       include: {
         supplier: true,
         purchaseRequest: {
-          include: { requestedBy: true, approvals: { include: { approver: true } } },
+          include: { requestedBy: { select: { id: true, name: true, email: true } }, approvals: { include: { approver: { select: { id: true, name: true, email: true } } } } },
         },
-        goodsReceipts: { include: { items: true, receivedBy: true } },
+        goodsReceipts: { include: { items: true, receivedBy: { select: { id: true, name: true, email: true } } } },
         invoices: { include: { payments: true } },
         items: true,
       },

@@ -79,8 +79,9 @@ export class PaymentService {
       throw { status: 409, message: 'Invoice has already been marked as PAID.' };
     }
 
-    const latestGR = inv.purchaseOrder.goodsReceipts[0];
+    const latestGR = inv.purchaseOrder.goodsReceipts.find(gr => gr.status === GRStatus.ACCEPTED);
     const grStatus = latestGR?.status;
+    if (inv.status === InvoiceStatus.VERIFIED && (!latestGR || inv.purchaseOrder.status !== 'FULFILLED')) throw { status: 400, message: 'Purchase order must be fully received before payment.' };
 
     // Enforce authorization policy check
     const check = AuthorizationPolicy.canProcessPayment(actor, inv.status, grStatus);

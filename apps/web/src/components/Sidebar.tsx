@@ -166,6 +166,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                 <span>Authorization Lab</span>
               </NavLink>
 
+              <NavLink to="/qa/github" className={navItemClass}>
+                <Cpu className="w-4 h-4 shrink-0 text-[#426B53]"/>
+                <span>GitHub Selective Testing</span>
+              </NavLink>
+
               <NavLink to="/qa/regression" className={navItemClass}>
                 <Cpu className="w-4 h-4 shrink-0 text-[#426B53]" />
                 <span>Regression ML</span>

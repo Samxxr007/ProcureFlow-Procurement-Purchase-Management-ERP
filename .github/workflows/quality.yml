@@ -1,8 +1,20 @@
 name: ProcureFlow Quality Gate
+run-name: ProcureFlow selective test ${{ inputs.request_id }}
 on:
-  push:
-  pull_request:
   workflow_dispatch:
+    inputs:
+      base_sha:
+        description: Baseline commit SHA
+        required: true
+        type: string
+      head_sha:
+        description: Exact commit to test
+        required: true
+        type: string
+      request_id:
+        description: ProcureFlow execution reference
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
@@ -14,11 +26,14 @@ jobs:
       JWT_SECRET: ci-only-isolated-secret-not-for-production
       JWT_REFRESH_SECRET: ci-only-isolated-refresh-not-for-production
       NODE_ENV: test
-      BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+      BASE_SHA: ${{ inputs.base_sha }}
+      HEAD_SHA: ${{ inputs.head_sha }}
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.head_sha }}
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -27,11 +42,10 @@ jobs:
       - run: npm run prisma:generate
       - run: npm run prisma:push
       - run: npm run prisma:seed
-      - run: node scripts/generate-ci-tests.mjs
-      - run: npm run build
-      - name: Execute full regression and generated tests
-        id: tests
-        run: npx vitest run --reporter=json --outputFile=reports/vitest.json
+      - name: Generate selected test plan
+        run: node scripts/generate-ci-tests.mjs
+      - name: Execute only selected regression suites
+        run: node scripts/run-selected-tests.mjs
       - name: Publish quality report
         if: always()
         env:

@@ -24,6 +24,7 @@ import { Users } from './pages/erp/Users';
 // Quality Lab Pages
 import { QAOverview } from './pages/qa/QAOverview';
 import { AuthorizationLab } from './pages/qa/AuthorizationLab';
+import { GitHubQuality } from './pages/qa/GitHubQuality';
 import { RegressionIntelligence } from './pages/qa/RegressionIntelligence';
 import { ExecutionHistory } from './pages/qa/ExecutionHistory';
 import { DefectRepository } from './pages/qa/DefectRepository';
@@ -83,6 +84,7 @@ export const App: React.FC = () => {
             {/* Quality Lab Routes */}
             <Route path="/qa" element={<RoleRoute roles={[]}><QAOverview /></RoleRoute>} />
             <Route path="/qa/authorization" element={<RoleRoute roles={[]}><AuthorizationLab /></RoleRoute>} />
+            <Route path="/qa/github" element={<RoleRoute roles={[]}><GitHubQuality /></RoleRoute>} />
             <Route path="/qa/regression" element={<RoleRoute roles={[]}><RegressionIntelligence /></RoleRoute>} />
             <Route path="/qa/execution" element={<RoleRoute roles={[]}><ExecutionHistory /></RoleRoute>} />
             <Route path="/qa/defects" element={<RoleRoute roles={[]}><DefectRepository /></RoleRoute>} />

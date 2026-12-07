@@ -436,7 +436,7 @@ This project is created for academic capstone demonstration purposes.
 
 ## GitHub integration and automated quality gate
 
-The workflow at `.github/workflows/quality.yml` runs for pushes, pull requests and manual dispatch. It uses an isolated CI database, generates a change-specific executable contract test and impact plan, runs the entire regression suite, builds both applications, and publishes a Markdown job summary plus downloadable JSON/test artifacts even when a test fails. Open the repository **Actions → ProcureFlow Quality Gate → run → Artifacts**. Generated tests are not silently committed to the main branch.
+The workflow is manual-only and is dispatched from **Quality Lab → GitHub Selective Testing**. Enter the repository, branch and a fine-grained GitHub personal access token with Contents read and Actions read/write permission. The server keeps the token in the current session memory for up to 8 hours, and forgets it on disconnect or restart. Analyze changes against the last successful manual run (or previous commit), review selected suites and unmapped changes, then click **Run selected tests on GitHub**. The workflow checks out the exact analyzed commit, recomputes the impact plan, runs only selected suites and generated mapping contracts, and publishes a job summary and downloadable artifacts. Shared dependencies can affect every mapped suite. Unmapped changes are disclosed rather than claimed as tested. No pushes or PRs automatically execute tests.
 
 ### GitHub sign-in
 

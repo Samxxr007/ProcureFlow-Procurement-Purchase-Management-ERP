@@ -1,10 +1,18 @@
 import fs from 'node:fs';
-const read = p => {try{return JSON.parse(fs.readFileSync(p,'utf8'))}catch{return null}};
-const plan=read('reports/test-plan.json');
-const results=read('reports/vitest.json');
-const status=process.env.TEST_STATUS || 'unknown';
-const report=`# ProcureFlow automated quality report\n\n- Commit: ${process.env.GITHUB_SHA || plan?.commit || 'unknown'}\n- Status: ${status}\n- Tests: ${results?.numTotalTests ?? 'not available'}\n- Passed: ${results?.numPassedTests ?? 'not available'}\n- Failed: ${results?.numFailedTests ?? 'not available'}\n- Changed files: ${plan?.changed.length ?? 'not available'}\n- Mapped test suites: ${plan?.mappedSuites.length ?? 'not available'}\n\nGenerated contract tests and raw test outcomes are included in the downloadable artifact.\n`;
-fs.mkdirSync('reports',{recursive:true});
-fs.writeFileSync('reports/summary.md',report);
-if(process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,report);
+const read=p=>{try{return JSON.parse(fs.readFileSync(p,'utf8'))}catch{return null}};
+const plan=read('reports/test-plan.json'),results=read('reports/vitest.json');
+const report=['# ProcureFlow selective quality report','',
+ '- Commit: '+(plan?.commit||process.env.HEAD_SHA||'unknown'),
+ '- Baseline: '+(plan?.base||process.env.BASE_SHA||'unknown'),
+ '- Status: '+(process.env.TEST_STATUS||'unknown'),
+ '- Tests: '+(results?.numTotalTests??'not available'),
+ '- Passed: '+(results?.numPassedTests??'not available'),
+ '- Failed: '+(results?.numFailedTests??'not available'),
+ '- Selected suites: '+(plan?.mappedSuites?.length??'not available'),
+ '- Unmapped files: '+(plan?.unmapped?.length??'not available'),
+ '', '## Selected suites',...(plan?.mappedSuites||[]).map(f=>'- '+f),
+ '', '## Unmapped changed files',...(plan?.unmapped||[]).map(f=>'- '+f),
+ '',results?.noMappedTests?'No mapped suites were executed; this is not a test coverage claim.':'Raw outcomes and generated contracts are included in the artifact.'].join('\n');
+fs.mkdirSync('reports',{recursive:true});fs.writeFileSync('reports/summary.md',report);
+if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,report);
 console.log(report);

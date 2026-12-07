@@ -1,31 +1,22 @@
-// Generate executable contract tests for impacted source files; no arbitrary code generation.
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
-const catalog = JSON.parse(fs.readFileSync('packages/test-catalog/src/catalog.json','utf8'));
-const base = process.env.BASE_SHA;
-let changed;
-try {
-  if (!base || !/^[a-f0-9]{40}$/.test(base) || /^0+$/.test(base)) throw Error();
-  changed = execFileSync('git',['diff','--name-only',base,'HEAD'],{encoding:'utf8'}).trim().split('\n').filter(Boolean);
-} catch {
-  changed = execFileSync('git',['ls-files'],{encoding:'utf8'}).trim().split('\n');
-}
-const impacted = catalog.filter(t => t.relatedSourceFiles.some(f => changed.includes(f)) || changed.includes(t.filePath));
-const existing = impacted.filter(t => fs.existsSync(t.filePath));
+import selector from './impact-selection.cjs';
+const catalog=JSON.parse(fs.readFileSync('packages/test-catalog/src/catalog.json','utf8'));
+const base=process.env.BASE_SHA;
+if(!base||!/^[a-f0-9]{40}$/.test(base))throw Error('A valid baseline commit is required.');
+const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+if(process.env.HEAD_SHA&&head!==process.env.HEAD_SHA)throw Error('Checkout did not match requested commit.');
+const changed=execFileSync('git',['diff','--name-only','--no-renames',base,head],{encoding:'utf8'}).trim().split('\n').filter(Boolean);
+const plan=selector.selectImpact(changed,catalog);
+const missing=plan.selected.filter(t=>!fs.existsSync(t.file));
+const selected=plan.selected.filter(t=>fs.existsSync(t.file));
 fs.mkdirSync('reports',{recursive:true});
 fs.mkdirSync('tests/generated',{recursive:true});
-fs.writeFileSync('reports/test-plan.json', JSON.stringify({commit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),changed,impacted:impacted.map(t=>t.testId),mappedSuites:[...new Set(existing.map(t=>t.filePath))]},null,2));
-fs.writeFileSync('tests/generated/change-contract.test.ts', `import { describe, it, expect } from 'vitest';
+fs.writeFileSync('reports/test-plan.json',JSON.stringify({commit:head,base,changed:plan.changed,selected,unmapped:plan.unmapped,missing,mappedSuites:selected.map(t=>t.file)},null,2));
+if(missing.length)throw Error('Mapped test files missing: '+missing.map(t=>t.file).join(', '));
+if(selected.length)fs.writeFileSync('tests/generated/change-contract.test.ts',`import {describe,it,expect} from 'vitest';
 import fs from 'node:fs';
-import { app } from '../../apps/api/src/app';
-import request from 'supertest';
-describe('Generated change contracts', () => {
-  it('health endpoint responds', async () => { expect((await request(app).get('/health')).status).toBe(200); });
-  it('protected routes reject unauthenticated requests', async () => {
-    for (const route of ['/api/users','/api/qa/overview','/api/purchase-requests','/api/payments']) expect((await request(app).get(route)).status).toBe(401);
-  });
-  for (const entry of ${JSON.stringify(impacted.map(t=>({id:t.testId,path:t.filePath})))}) {
-    it('mapped regression suite exists: ' + entry.id, () => expect(fs.existsSync(entry.path)).toBe(true));
-  }
+describe('Generated impact contracts',()=>{
+ for(const file of ${JSON.stringify(selected.map(t=>t.file))})it('selected test suite exists: '+file,()=>expect(fs.existsSync(file)).toBe(true));
 });
 `);

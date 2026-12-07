@@ -1,4 +1,5 @@
 import { GitHubAuthController } from '../controllers/GitHubAuthController';
+import { GitHubQualityController } from '../controllers/GitHubQualityController';
 import { Router } from 'express';
 import { AuthController, UserController } from '../controllers/AuthController';
 import { PurchaseRequestController, ApprovalController } from '../controllers/PurchaseRequestController';
@@ -87,6 +88,13 @@ router.get('/payments/:id', authenticateToken, requireRole(Role.FINANCE), Paymen
 router.get('/audit-events', authenticateToken, requireRole(Role.ADMIN), AuditController.list);
 
 // --- Quality Lab API ---
+router.get('/qa/github/status', authenticateToken, requireRole(Role.ADMIN), GitHubQualityController.status);
+router.post('/qa/github/connect', authenticateToken, requireRole(Role.ADMIN), GitHubQualityController.connect);
+router.delete('/qa/github/connection', authenticateToken, requireRole(Role.ADMIN), GitHubQualityController.disconnect);
+router.post('/qa/github/analyze', authenticateToken, requireRole(Role.ADMIN), GitHubQualityController.analyze);
+router.post('/qa/github/run', authenticateToken, requireRole(Role.ADMIN), GitHubQualityController.trigger);
+router.get('/qa/github/history', authenticateToken, requireRole(Role.ADMIN), GitHubQualityController.history);
+router.get('/qa/github/runs/:id', authenticateToken, requireRole(Role.ADMIN), GitHubQualityController.run);
 router.get('/qa/overview', authenticateToken, requireRole(Role.ADMIN), QAController.getOverview);
 router.get('/qa/scenarios', authenticateToken, requireRole(Role.ADMIN), QAController.listScenarios);
 router.post('/qa/scenarios/run', authenticateToken, requireRole(Role.ADMIN), QAController.runScenarios);

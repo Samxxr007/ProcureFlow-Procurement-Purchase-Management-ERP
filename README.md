@@ -1,6 +1,6 @@
 # ProcureFlow — Procurement ERP & Intelligent Software Quality Assurance Platform
 
-[![Test Suite](https://img.shields.io/badge/Vitest-34%20Passing%20(100%25)-397754?style=flat-square&logo=vitest&logoColor=white)](.)
+[![Quality Gate](https://github.com/Samxxr007/ProcureFlow-Procurement-Purchase-Management-ERP/actions/workflows/quality.yml/badge.svg)](https://github.com/Samxxr007/ProcureFlow-Procurement-Purchase-Management-ERP/actions/workflows/quality.yml)
 [![Node](https://img.shields.io/badge/Node.js-v24.5-252D28?style=flat-square&logo=nodedotjs&logoColor=white)](.)
 [![Python](https://img.shields.io/badge/Python-3.13-426B53?style=flat-square&logo=python&logoColor=white)](.)
 [![React](https://img.shields.io/badge/React-18-506E86?style=flat-square&logo=react&logoColor=white)](.)
@@ -8,17 +8,21 @@
 [![Prisma](https://img.shields.io/badge/Prisma-5.22-2D3748?style=flat-square&logo=prisma&logoColor=white)](.)
 [![Design System](https://img.shields.io/badge/Design%20System-Quiet%20Industrial%20Console-202A24?style=flat-square)](.)
 
-**ProcureFlow** is an enterprise-grade procurement and purchase management ERP system integrated with an intelligent software quality assurance (QA) platform. The application manages the complete purchasing lifecycle of an organization — starting from employee purchase requisitions and ending with invoice verification and bank disbursement — while serving as the live System Under Test (SUT) for automated stateful authorization testing, predictive regression test selection, and confidence-aware adaptive test execution.
+**ProcureFlow** is an academic procurement and purchase management ERP system integrated with an intelligent software quality assurance (QA) platform. The application manages the complete purchasing lifecycle of an organization — starting from employee purchase requisitions and ending with invoice verification and simulated payment recording — while serving as the live System Under Test (SUT) for automated stateful authorization testing, predictive regression test selection, and confidence-aware adaptive test execution.
 
 ---
 
+**Academic presentation:** [Team 5.pptx](Team%205.pptx)
+
 ## 📑 Table of Contents
 
+- [Application page guide](#application-page-guide)
+- [GitHub integration and automated quality gate](#github-integration-and-automated-quality-gate)
 - [System Architecture](#-system-architecture)
 - [Key Capabilities](#-key-capabilities)
   - [1. Procurement Operations ERP](#1-procurement-operations-erp)
-  - [2. Stateful Authorization Testing (Module 1)](#2-stateful-authorization-testing-module-1)
-  - [3. Predictive Regression Test Selection (Module 2)](#3-predictive-regression-test-selection-module-2)
+  - [2. Stateful Authorization Testing (Module 2)](#2-stateful-authorization-testing-module-1)
+  - [3. Predictive Regression Test Selection (Module 3)](#3-predictive-regression-test-selection-module-2)
   - [4. Confidence-Aware Adaptive Test Execution (Module 3)](#4-confidence-aware-adaptive-test-execution-module-3)
 - [Visual Design System](#-visual-design-system)
 - [Business Workflow Lifecycle](#-business-workflow-lifecycle)
@@ -79,7 +83,7 @@ flowchart TD
 
 ## ⚡ Key Capabilities
 
-### 1. Procurement Operations ERP
+### 1. Procurement Operations ERP (Module 1)
 - **End-to-End Purchasing Lifecycle**: `DRAFT` → `SUBMITTED` → `APPROVED` → `PURCHASE_ORDER_CREATED` → `PARTIALLY_RECEIVED` / `RECEIVED` → `INVOICE_VERIFIED` → `PAID`.
 - **Strict Separation of Duties**: Backend policies prevent employees from approving their own requisitions, and managers from approving self-generated requisitions.
 - **Dock Goods Receiving**: Physical inspection logging comparing ordered vs. received vs. damaged item quantities.
@@ -87,7 +91,7 @@ flowchart TD
 - **Financial Disbursements with Idempotency**: Payment processing guarded by unique idempotency keys to reject duplicate disbursement requests (`HTTP 409 Conflict`).
 - **Cryptographic Audit Trail**: Append-only system audit log recording every state mutation, user ID, and action metadata.
 
-### 2. Stateful Authorization Testing (Module 1)
+### 2. Stateful Authorization Testing (Module 2)
 - **Multi-Dimensional Verification**: Evaluates authorization along 4 dimensions:
   1. *Role State* (Permissions assigned to `ADMIN`, `EMPLOYEE`, `MANAGER`, `PROCUREMENT`, `FINANCE`).
   2. *Session State* (Immediate invalidation upon logout; refresh-token reuse family revocation).
@@ -98,7 +102,7 @@ flowchart TD
   - **State Oracle**: Inspects SQLite database records before and after execution to assert zero unauthorized database mutations, row counts, and field invariants.
 - **Fault Injection Simulation**: Toggleable runtime profiles (`standard` vs. `vulnerable`). Running against the vulnerable profile produces reproducible failures and automatically logs structured `Defect` records!
 
-### 3. Predictive Regression Test Selection (Module 2)
+### 3. Predictive Regression Test Selection (Module 3)
 - **Git Change Analysis**: Extracts modified files, additions, and deletions using `simple-git`.
 - **Test-to-Source Mapping**: Connects code diffs to a declared catalog of 16 test suites.
 - **Machine Learning Inference**: Python microservice trains **Random Forest** (primary) and **Logistic Regression** (baseline) classifiers on historical execution records using chronological validation splits to prevent information leakage.
@@ -306,7 +310,7 @@ Access the application in your browser at: **`http://localhost:5173`**
 ## 🧪 Running Automated Tests
 
 ```powershell
-# Run all 34 automated unit, integration, and authorization tests
+# Run all automated unit, integration, and authorization tests
 npm test
 
 # Run unit tests only (Policy & Workflow State Machine)
@@ -319,11 +323,11 @@ npm run test:integration
 npm run test:auth
 ```
 
-### Verified Test Results
+### Verified Test Results (7 December 2026; local run including generated contracts)
 ```
-Test Files  7 passed (7)
-     Tests  34 passed (34)
-  Duration  6.85s
+Test Files  11 passed (11)
+     Tests  47 passed (47)
+  Duration  9.44s
 ```
 
 ---
@@ -438,10 +442,55 @@ This project is created for academic capstone demonstration purposes.
 
 The workflow automatically assesses main pushes and pull requests: CRITICAL and IMPORTANT changes execute only impacted suites, while ROUTINE changes publish a no-test report and await manual execution. Manual dispatch is available from **Quality Lab → GitHub Selective Testing**. Enter the repository, branch and a fine-grained GitHub personal access token with Contents read and Actions read/write permission. The server keeps the token in the current session memory for up to 8 hours, and forgets it on disconnect or restart. Analyze changes against the last successful manual run (or previous commit), review selected suites and unmapped changes, then click **Run selected tests on GitHub**. The workflow checks out the exact analyzed commit, recomputes the impact plan, runs only selected suites and generated mapping contracts, and publishes a job summary and downloadable artifacts. Shared dependencies can affect every mapped suite. Unmapped changes are disclosed rather than claimed as tested. Critical authorization, workflow, finance, shared dependencies and high-risk source changes trigger selective tests automatically. Routine documentation and presentation-only changes do not.
 
+### Manual GitHub testing setup
+
+1. Create a fine-grained PAT in [GitHub token settings](https://github.com/settings/personal-access-tokens).
+2. Select **Only select repositories** and choose ProcureFlow. Grant **Actions: Read and write**, **Contents: Read-only**, and **Metadata: Read-only**. No account permissions are needed.
+3. In ProcureFlow, sign in as Admin and open **Quality Lab → GitHub Selective Testing**. Enter the repository, branch and token, then authorize.
+4. Analyze changes, review mapped suites and risk, and click **Run selected tests on GitHub**.
+5. Watch the inline submission feedback and execution reports. GitHub status refreshes automatically; reports link to the run summary and downloadable artifacts.
+
+A token with only public repository read access can analyze but cannot dispatch workflows. GitHub does not display an existing token again; regenerate only if lost, then save it securely. Connection state resides in server session memory (eight hours maximum) and is lost on backend restart. Browser refresh alone should retain a valid session. Do not commit tokens.
+
+The GitHub selector uses deterministic test-to-source mappings, unlike the local ML regression selector. Generated tests verify mapping contracts; they do not automatically invent new functional test cases. Reports are published to GitHub Actions rather than committed as code.
+
 ### GitHub sign-in
 
 Register a GitHub OAuth App with homepage `http://localhost:5173` and callback `http://localhost:5173/api/auth/github/callback`. Configure `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_CALLBACK_URL`, and `APP_ORIGIN` in the API environment (never commit the secret). In production use HTTPS and the deployed origin. The verified primary GitHub email must match an existing active ERP account. OAuth never creates accounts or grants roles.
 
 ### Isolated Quality Lab
 
-Run the app from a full repository checkout with dependencies installed and Node.js 22.13+ (the isolated test runner uses Node SQLite). The administrator can execute an authorization scenario or regression run from Quality Lab. Every run receives a fresh seeded temporary DB with a separate process; only test result metadata is imported into the application database. Deliberate faults are available only in the isolated test worker. Regression selection remains conservative until sufficient actual training evidence exists. Catalog entries mapped to the same test file share its suite-level outcome. GitHub CI always runs the full suite as a quality gate.
+Run the app from a full repository checkout with dependencies installed and Node.js 22.13+ (the isolated test runner uses Node SQLite). The administrator can execute an authorization scenario or regression run from Quality Lab. Every run receives a fresh seeded temporary DB with a separate process; only test result metadata is imported into the application database. Deliberate faults are available only in the isolated test worker. Regression selection remains conservative until sufficient actual training evidence exists. Catalog entries mapped to the same test file share its suite-level outcome. GitHub CI assesses risk and runs mapped suites for manual dispatch or important/critical changes. Routine changes publish a report without executing tests. Use `npm test` for a local full-suite run.
+
+
+## Application page guide
+
+| Page | Purpose |
+| --- | --- |
+| Login | ERP credentials, demo personas and optional configured GitHub OAuth sign-in. |
+| Dashboard | Live procurement metrics and workflow status. |
+| Requisitions | List and filter purchase requests. |
+| Create requisition | Enter items, quantities and justification, then save or submit. |
+| Requisition details | Inspect items, status, history and permitted workflow actions. |
+| Approval queue | Review submitted requests and approve or reject with comments. Self-approval is blocked. |
+| Suppliers | Maintain vendor records and contacts. |
+| Purchase orders | Issue purchase orders against approved requests. |
+| Goods receipts | Record deliveries, partial quantities and damages. |
+| Invoices | Compare purchase order, receipts and invoice through three-way matching. |
+| Payments | Record validated simulated disbursements; idempotency prevents duplicate processing. |
+| Audit trail | Review workflow and security events and integrity evidence. |
+| User roles | Admin manages users, roles and departments. |
+| QA overview | View test and defect analytics. |
+| Authorization lab | Execute 15 stateful scenarios against isolated secure or deliberately vulnerable profiles. |
+| GitHub selective testing | Authorize a repository, preview impacted tests, dispatch workflow, track runs and obtain reports. |
+| Regression ML | Analyze local Git changes, model readiness and predicted test risks; train and execute adaptive runs. |
+| Execution history | Inspect local QA run outcomes and oracle evidence. |
+| Defect tracker | Review recorded defects and retest status. |
+| Quality reports | Export QA evidence and testing reports. |
+
+### Academic module mapping
+- **Module 1:** Procurement ERP and business workflows.
+- **Module 2:** Stateful authorization testing with response and database-state oracles.
+- **Module 3:** Predictive/adaptive regression testing and GitHub selective CI.
+
+The application is an academic demonstrator, not a production banking or enterprise procurement deployment. ML predictions require adequate representative failure history; test selection is not a guarantee of complete coverage.

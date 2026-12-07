@@ -17,6 +17,7 @@ async function github(token:string,method:'GET'|'POST',endpoint:string,data?:unk
   return (await axios.request({method,url:'https://api.github.com'+endpoint,data,params,maxRedirects:0,timeout:15000,headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}})).data;
  }catch(e:any){
   const status=e.response?.status;
+  if(method==='POST'&&endpoint.endsWith('/dispatches')&&[403,404].includes(status))throw {status:400,message:'GitHub refused the workflow dispatch. Verify your token targets this repository and grants Actions: Read and write (not just Read). Check that the workflow is active, then reconnect and analyze again.'};
   throw {status:status===401||status===403?400:status===404?404:status===422?422:502,message:status===401?'GitHub token is invalid or expired.':status===403?'GitHub denied access. Check repository access and Actions read/write permission.':status===404?'Repository, branch or ProcureFlow workflow not found. Check token access.':status===422?'GitHub rejected the request. Check the branch, workflow and input values.':'GitHub could not be reached. Try again.'};
  }
 }
@@ -85,7 +86,7 @@ export class GitHubQualityController {
   const prefix='/repos/'+c.repo;
   const list=await github(c.token,'GET',prefix+'/actions/workflows/'+workflow+'/runs',undefined,{branch:c.branch,event:'workflow_dispatch',per_page:100});
   const run=list.workflow_runs?.find((r:any)=>r.display_title==='ProcureFlow selective test '+id);
-  if(!run){res.json({requestId:id,status:'queued'});return;}
+  if(!run){res.json({requestId:id,status:Date.now()-pending.created>300000?'not_found':'queued'});return;}
   const artifacts=run.status==='completed'?await github(c.token,'GET',prefix+'/actions/runs/'+run.id+'/artifacts'):null;
   res.json({requestId:id,runId:run.id,status:run.status,conclusion:run.conclusion,htmlUrl:run.html_url,artifacts:(artifacts?.artifacts||[]).map((a:any)=>({id:a.id,name:a.name,expired:a.expired,url:'https://github.com/'+c.repo+'/actions/runs/'+run.id+'/artifacts/'+a.id}))});
  }catch(e){next(e);}}

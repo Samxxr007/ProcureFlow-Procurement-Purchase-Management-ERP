@@ -43,7 +43,7 @@ describe('GitHub app-triggered workflow API',()=>{
   const login=await request(app).post('/api/auth/login').send({email:'admin@procureflow.com',password:'Admin@123'});
   expect(login.status).toBe(200);
   const auth='Bearer '+login.body.accessToken;
-  let id='',dispatches=0;
+  let id='',dispatches=0,denyDispatch=true;
   vi.spyOn(axios,'request').mockImplementation(async (opts:any)=>{
    const url=opts.url as string;
    let data:any;
@@ -53,7 +53,7 @@ describe('GitHub app-triggered workflow API',()=>{
    else if(url.endsWith('/commits/main'))data={sha:head,parents:[{sha:base}]};
    else if(url.includes('/compare/'))data={merge_base_commit:{sha:base},files:[{filename:'apps/api/src/services/PaymentService.ts'}]};
    else if(url.includes('/contents/'))data={content:Buffer.from(JSON.stringify(TEST_CATALOG)).toString('base64')};
-   else if(url.endsWith('/dispatches')){dispatches++;id=opts.data.inputs.request_id;expect(opts.data.inputs.head_sha).toBe(head);data={};}
+   else if(url.endsWith('/dispatches')){dispatches++;if(denyDispatch)throw {response:{status:403}};id=opts.data.inputs.request_id;expect(opts.data.inputs.head_sha).toBe(head);data={};}
    else if(url.endsWith('/runs'))data={workflow_runs:id?[{id:42,display_title:'ProcureFlow selective test '+id,status:'completed',conclusion:'success',html_url:'https://github.com/'+repo+'/actions/runs/42'}]:[]};
    else if(url.endsWith('/artifacts'))data={artifacts:[{id:43,name:'report',expired:false}]};
    else throw Error('Unexpected request '+url);
@@ -65,7 +65,9 @@ describe('GitHub app-triggered workflow API',()=>{
   const analysis=await post('analyze',{});
   expect(analysis.status).toBe(200);expect(analysis.body.selected.length).toBeGreaterThan(0);expect(dispatches).toBe(0);
   expect((await post('run',{base,head:'3'.repeat(40)})).status).toBe(409);
-  const run=await post('run',{base,head});expect(run.status).toBe(202);expect(dispatches).toBe(1);
+  const denied=await post('run',{base,head});expect(denied.status).toBe(400);expect(denied.body.error).toContain('Actions: Read and write');
+  const status=await request(app).get('/api/qa/github/status').set('Authorization',auth);expect(status.body.requests).toEqual([]);
+  denyDispatch=false;const run=await post('run',{base,head});expect(run.status).toBe(202);expect(dispatches).toBe(2);
   const report=await request(app).get('/api/qa/github/runs/'+run.body.requestId).set('Authorization',auth);
   expect(report.body.conclusion).toBe('success');expect(report.body.artifacts[0].name).toBe('report');
   expect((await request(app).delete('/api/qa/github/connection').set('Authorization',auth)).status).toBe(200);

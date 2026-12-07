@@ -18,12 +18,14 @@ export const RegressionIntelligence: React.FC = () => {
   const [analysis, setAnalysis] = useState<any>(null);
   const [modelStatus, setModelStatus] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [retraining, setRetraining] = useState(false);
   const [selectedAlgorithm, setSelectedAlgorithm] = useState('RandomForest');
   const [selectedMode, setSelectedMode] = useState<string>('');
 
   const fetchRegressionData = async (mode?: string) => {
     setLoading(true);
+    setError('');
     try {
       const [regRes, modelRes] = await Promise.all([
         api.get('/qa/regression/analyze', { params: { mode: mode || selectedMode || undefined } }),
@@ -32,7 +34,7 @@ export const RegressionIntelligence: React.FC = () => {
       setAnalysis(regRes.data);
       setModelStatus(modelRes.data);
     } catch (err) {
-      console.error(err);
+      setError('Unable to load regression analysis. Please retry.');
     } finally {
       setLoading(false);
     }
@@ -96,6 +98,7 @@ export const RegressionIntelligence: React.FC = () => {
         }
       />
 
+      {error && <div role="alert" className="p-3 border rounded text-red-700">{error} <button onClick={() => fetchRegressionData()}>Retry</button></div>}
       {/* Model Readiness & Adaptive Mode Recommendation Bar */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Readiness Card */}
@@ -103,7 +106,7 @@ export const RegressionIntelligence: React.FC = () => {
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-medium text-[#727D75]">Evidence Readiness Score</span>
             <span className="font-mono text-xs font-bold text-[#426B53]">
-              {Math.round((readinessScore || 0.15) * 100)}%
+              {Math.round((readinessScore ?? 0) * 100)}%
             </span>
           </div>
 
@@ -112,14 +115,14 @@ export const RegressionIntelligence: React.FC = () => {
               className={`h-full transition-all duration-500 ${
                 readinessScore >= 0.7 ? 'bg-[#397754]' : readinessScore >= 0.4 ? 'bg-[#B78337]' : 'bg-[#B64C43]'
               }`}
-              style={{ width: `${Math.max(10, (readinessScore || 0.15) * 100)}%` }}
+              style={{ width: `${Math.max(10, (readinessScore ?? 0) * 100)}%` }}
             />
           </div>
 
           <div className="space-y-1 font-mono text-[10px] text-[#727D75]">
             <div className="flex justify-between">
               <span>Observed Commits:</span>
-              <span className="font-bold text-[#252D28]">{readinessFactors?.observedCommits || 1}</span>
+              <span className="font-bold text-[#252D28]">{readinessFactors?.observedCommits ?? 0}</span>
             </div>
             <div className="flex justify-between">
               <span>Execution Observations:</span>
@@ -178,13 +181,13 @@ export const RegressionIntelligence: React.FC = () => {
             <span className="text-xs font-medium text-[#727D75] block mb-2">Execution Reduction Ratio</span>
             <div className="flex items-baseline gap-2">
               <span className="text-2xl font-bold font-mono text-[#397754]">
-                {selectedCount || totalSuiteCount || 16} / {totalSuiteCount || 16}
+                {selectedCount ?? 0} / {totalSuiteCount || 0}
               </span>
               <span className="text-xs text-[#727D75]">tests targeted</span>
             </div>
             <p className="text-xs text-[#727D75] mt-2">
               Skipping {Math.max(0, (totalSuiteCount || 0) - (selectedCount || 0))} tests targets
-              {Math.max(0, Math.round((1 - (selectedCount / (totalSuiteCount || 16))) * 100))}% fewer tests (not measured runtime).
+              {Math.max(0, Math.round((1 - ((selectedCount || 0) / (totalSuiteCount || 1))) * 100))}% fewer tests (not measured runtime).
             </p>
           </div>
 

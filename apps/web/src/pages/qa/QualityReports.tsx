@@ -1,14 +1,26 @@
 import React, { useState } from 'react';
+import { api } from '../../services/api';
 import { PageHeader } from '../../components/PageHeader';
 import { FileSpreadsheet, Download, ShieldCheck, Bug, Terminal, FileText, CheckCircle2 } from 'lucide-react';
 
 export const QualityReports: React.FC = () => {
   const [downloading, setDownloading] = useState<string | null>(null);
 
-  const handleDownload = (reportType: string) => {
+  const handleDownload = async (reportType: string) => {
     setDownloading(reportType);
-    window.location.href = `/api/qa/reports/${reportType}?format=csv`;
-    setTimeout(() => setDownloading(null), 1500);
+    try {
+      const response = await api.get(`/qa/reports/${reportType}`, { params: { format: 'csv' }, responseType: 'blob' });
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `procureflow-${reportType}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      alert('Report export failed. Please try again.');
+    } finally {
+      setDownloading(null);
+    }
   };
 
   const reportCards = [

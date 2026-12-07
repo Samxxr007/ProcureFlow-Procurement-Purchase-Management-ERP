@@ -221,11 +221,11 @@ export class QAController {
         filename = 'procureflow_scenario_results.csv';
       }
 
-      if (format === 'csv' && Array.isArray(data) && data.length > 0) {
-        const headers = Object.keys(data[0]).join(',');
+      if (format === 'csv' && Array.isArray(data)) {
+        const headers = data.length ? Object.keys(data[0]).join(',') : 'No records';
         const rows = data.map((d: any) =>
           Object.values(d)
-            .map((v) => `"${String(v || '').replace(/"/g, '""')}"`)
+            .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
             .join(',')
         );
         const csvContent = [headers, ...rows].join('\n');

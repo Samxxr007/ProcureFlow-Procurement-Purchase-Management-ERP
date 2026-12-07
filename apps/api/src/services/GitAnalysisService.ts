@@ -55,18 +55,6 @@ export class GitAnalysisService {
             deletions,
           });
         }
-      } else {
-        // Fallback to diff of working directory or status
-        const status = await this.git.status();
-        for (const file of status.modified) {
-          changedFiles.push({ filePath: file, changeType: 'MODIFY', additions: 15, deletions: 5 });
-          totalAdd += 15;
-          totalDel += 5;
-        }
-        for (const file of status.created) {
-          changedFiles.push({ filePath: file, changeType: 'ADD', additions: 30, deletions: 0 });
-          totalAdd += 30;
-        }
       }
 
       // Record commit in database if not already present
@@ -135,16 +123,13 @@ export class GitAnalysisService {
     }
 
     return {
-      commitHash: 'init-000000000000',
-      message: 'feat(core): initial ProcureFlow baseline architecture commit',
-      author: 'ProcureFlow Engineer <dev@procureflow.com>',
+      commitHash: 'unknown',
+      message: 'Git history unavailable',
+      author: 'Unknown',
       timestamp: new Date(),
-      changedFiles: [
-        { filePath: 'apps/api/src/policies/AuthorizationPolicy.ts', changeType: 'MODIFY', additions: 35, deletions: 12 },
-        { filePath: 'apps/api/src/services/PaymentService.ts', changeType: 'MODIFY', additions: 45, deletions: 10 },
-      ],
-      totalAdditions: 80,
-      totalDeletions: 22,
+      changedFiles: [],
+      totalAdditions: 0,
+      totalDeletions: 0,
     };
   }
 }
